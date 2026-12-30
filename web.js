@@ -3,11 +3,23 @@
 (() => {
   const C = window.GYM_CLOUD || {};
   const lihat = new URLSearchParams(location.search).has('member');
-  if (window.claude || (!lihat && (!C.url || !C.key))) return;
+  const ada = !!(C.url && C.key);
+  /* Dibuka dari komputer (file://) tanpa database: tidak ada pengunjung umum, jadi semua menu tetap terbuka. */
+  if (window.claude || (!lihat && !ada && location.protocol === 'file:')) return;
   const root = document.documentElement, el = i => document.getElementById(i);
-  root.classList.add('terkunci');
+  /* Umum hanya melihat Gerakan dan Keamanan. Halaman staf meminta login, atau dialihkan ke Gerakan bila database belum disambungkan. */
+  let staf = false;
+  const jaga = () => {
+    if (lihat || staf) return;
+    const h = /^#(program|progres|kehadiran|nutrisi|program-member)$/.test(location.hash);
+    if (h && !ada) history.replaceState(null, '', '#gerakan');
+    root.classList.add('publik'); root.classList.toggle('terkunci', h && ada);
+    if (h && ada) el('wb-e')?.focus();
+  };
+  jaga(); addEventListener('hashchange', jaga);
   const gaya = document.createElement('style');
-  gaya.textContent = `.terkunci body>*:not(#wb-masuk){display:none!important}#wb-masuk{display:none}.terkunci #wb-masuk{display:grid;place-items:center;min-height:100vh;padding:20px;background:linear-gradient(160deg,#1d3fae,#121a58)}
+  gaya.textContent = `.publik nav a:is([href="#program"],[href="#progres"],[href="#kehadiran"]):not(#wb-ms),.publik #sesi,.publik :is(#kecatat,#lalu,#sets,#catat,#pp,#t-ket){display:none!important}
+.terkunci body>*:not(#wb-masuk){display:none!important}#wb-masuk{display:none}.terkunci #wb-masuk{display:grid;place-items:center;min-height:100vh;padding:20px;background:linear-gradient(160deg,#1d3fae,#121a58)}
 #wb-masuk form{display:grid;gap:14px;width:min(400px,100%);padding:28px 24px;border-radius:12px;background:var(--bg);color:var(--ink)}#wb-masuk [hidden]{display:none}#wb-masuk label{flex:none}
 #wb-akun{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;justify-content:flex-end;padding:0 max(16px,calc((100% - 1240px)/2),4vw);background:#0a1038;color:#d5deff;font-size:14px}#wb-akun span{margin-right:auto;overflow-wrap:anywhere}#wb-akun button{min-height:36px;padding:4px 0;font-size:14px;color:#fff;text-decoration:underline;text-underline-offset:3px}
 #wb-staf ul{flex:1 1 100%;list-style:none;margin:0;padding:0}#wb-staf li{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}#wb-staf li span{overflow-wrap:anywhere}#wb-staf small{display:block;color:var(--soft)}#wb-staf p,#wb-sandi p{flex:1 1 100%}#wb-staf{width:min(520px,calc(100vw - 32px))}`;
@@ -17,6 +29,7 @@
   /* Hanya boleh kunci publik. Kunci rahasia melewati semua aturan akses. */
   const rahasia = k => { if (/^sb_secret_/.test(k)) return true; try { return JSON.parse(atob(k.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'service_role'; } catch { return false; } };
   if (lihat) { modeMember(); return; }
+  if (!ada) return;
   const pustaka = new Promise((ok, no) => { const n = document.createElement('script'); n.src = 'supabase.js'; n.onload = ok; n.onerror = no; document.head.append(n); });
   let sb, saya, buka;
   const siap = new Promise(r => buka = r);
@@ -101,7 +114,7 @@
   let keluarSaya = false;
   const pesan = t => el('wb-err').textContent = t;
   function tampil() {
-    document.body.insertAdjacentHTML('afterbegin', `<div id="wb-masuk"><form id="wb-f" novalidate><h1 style="font-size:28px">Masuk</h1><p id="wb-ket" class="soft">Khusus staf gym.</p>
+    document.body.insertAdjacentHTML('afterbegin', `<div id="wb-masuk"><form id="wb-f" novalidate><h1 style="font-size:28px">Masuk</h1><p id="wb-ket" class="soft">Khusus staf gym. <a href="#gerakan" style="color:inherit">Kembali ke Gerakan</a></p>
 <label id="wb-le">Email<input class="isian" id="wb-e" type="email" autocomplete="username"></label><label id="wb-ls">Kata sandi<input class="isian" id="wb-s" type="password" autocomplete="current-password"></label>
 <span class="salah" id="wb-err" role="alert"></span><button class="go" id="wb-ok">Masuk</button><button type="button" class="o" id="wb-lain" hidden>Pakai akun lain</button></form></div>`);
     el('wb-f').addEventListener('submit', async ev => {
@@ -126,7 +139,7 @@
       for (const i of ['wb-le', 'wb-ls', 'wb-ok']) el(i).hidden = true; el('wb-lain').hidden = false; return;
     }
     localStorage.setItem('gym1peran', JSON.stringify({ id: u.id, p: peran }));
-    saya = u; panel(peran === 'admin'); root.classList.remove('terkunci'); buka(); sambungLangsung();
+    saya = u; staf = true; panel(peran === 'admin'); el('wb-ms').remove(); root.classList.remove('terkunci', 'publik'); buka(); sambungLangsung();
   }
   function panel(admin) {
     el('wb-masuk').insertAdjacentHTML('afterend', `<div id="wb-akun"><span id="wb-nm"></span>${admin ? '<button type="button" id="wb-bs">Kelola staf</button>' : ''}<button type="button" id="wb-bp">Ganti kata sandi</button><button type="button" id="wb-bk">Keluar</button></div>
@@ -198,11 +211,11 @@
     });
   }
   (async () => {
-    await dom; tampil();
+    await dom; tampil(); document.querySelector('nav').insertAdjacentHTML('beforeend', '<a href="#kehadiran" id="wb-ms">Masuk staf</a>');
     if (rahasia(C.key)) { pesan('config.js berisi kunci rahasia. Ganti dengan Publishable key, lalu buat ulang kunci rahasianya di Supabase.'); return; }
     try { await pustaka; } catch { pesan('File supabase.js tidak ditemukan.'); return; }
     sb = supabase.createClient(C.url, C.key);
     sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && saya && !keluarSaya) location.reload(); });
-    const { data } = await sb.auth.getSession(); if (data.session) masuk(data.session.user); else el('wb-e').focus();
+    const { data } = await sb.auth.getSession(); if (data.session) masuk(data.session.user); else jaga();
   })();
 })();

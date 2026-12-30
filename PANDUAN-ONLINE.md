@@ -38,6 +38,8 @@ Di Command Prompt:
 
 Untuk pertanyaan framework pilih **Other**, build command dikosongkan. Setiap ada perubahan file, jalankan lagi `npx vercel --prod`.
 
+Pengunjung umum hanya melihat **Gerakan** dan **Keamanan**. **Program**, **Progres**, dan **Member** baru muncul setelah staf mengetuk **Masuk staf** dan login. Selama `config.js` kosong, ketiga menu itu tidak bisa dibuka dari alamat online.
+
 ## 5. Buka pendaftaran mandiri
 
 Alamat untuk calon member: `https://nama-proyek.vercel.app/daftar`. Tidak perlu akun.
