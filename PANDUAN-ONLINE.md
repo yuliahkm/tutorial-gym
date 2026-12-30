@@ -38,7 +38,7 @@ Di Command Prompt:
 
 Untuk pertanyaan framework pilih **Other**, build command dikosongkan. Setiap ada perubahan file, jalankan lagi `npx vercel --prod`.
 
-Pengunjung umum hanya melihat **Gerakan** dan **Keamanan**. **Program**, **Progres**, dan **Member** baru muncul setelah staf mengetuk **Masuk staf** dan login. Selama `config.js` kosong, ketiga menu itu tidak bisa dibuka dari alamat online.
+Setelah database tersambung, pengunjung umum hanya melihat **Gerakan** dan **Keamanan**. **Program**, **Progres**, dan **Member** baru muncul setelah staf mengetuk **Masuk staf** dan login. Selama `config.js` kosong, semua menu terbuka untuk siapa saja dan datanya hanya tersimpan di browser masing-masing.
 
 ## 5. Buka pendaftaran mandiri
 

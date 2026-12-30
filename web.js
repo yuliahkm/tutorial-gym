@@ -4,17 +4,15 @@
   const C = window.GYM_CLOUD || {};
   const lihat = new URLSearchParams(location.search).has('member');
   const ada = !!(C.url && C.key);
-  /* Dibuka dari komputer (file://) tanpa database: tidak ada pengunjung umum, jadi semua menu tetap terbuka. */
-  if (window.claude || (!lihat && !ada && location.protocol === 'file:')) return;
+  if (window.claude || (!lihat && !ada)) return; // tanpa database semua menu terbuka, data hanya di browser masing-masing
   const root = document.documentElement, el = i => document.getElementById(i);
-  /* Umum hanya melihat Gerakan dan Keamanan. Halaman staf meminta login, atau dialihkan ke Gerakan bila database belum disambungkan. */
+  /* Database tersambung: umum hanya melihat Gerakan dan Keamanan, halaman staf meminta login. */
   let staf = false;
   const jaga = () => {
     if (lihat || staf) return;
     const h = /^#(program|progres|kehadiran|nutrisi|program-member)$/.test(location.hash);
-    if (h && !ada) history.replaceState(null, '', '#gerakan');
-    root.classList.add('publik'); root.classList.toggle('terkunci', h && ada);
-    if (h && ada) el('wb-e')?.focus();
+    root.classList.add('publik'); root.classList.toggle('terkunci', h);
+    if (h) el('wb-e')?.focus();
   };
   jaga(); addEventListener('hashchange', jaga);
   const gaya = document.createElement('style');
@@ -29,7 +27,6 @@
   /* Hanya boleh kunci publik. Kunci rahasia melewati semua aturan akses. */
   const rahasia = k => { if (/^sb_secret_/.test(k)) return true; try { return JSON.parse(atob(k.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'service_role'; } catch { return false; } };
   if (lihat) { modeMember(); return; }
-  if (!ada) return;
   const pustaka = new Promise((ok, no) => { const n = document.createElement('script'); n.src = 'supabase.js'; n.onload = ok; n.onerror = no; document.head.append(n); });
   let sb, saya, buka;
   const siap = new Promise(r => buka = r);
