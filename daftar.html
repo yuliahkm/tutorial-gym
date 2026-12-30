@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Pendaftaran member gym</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<script src="config.js"></script>
+<style>
+@font-face{font-family:Satoshi;font-weight:300 900;font-display:swap;src:url(satoshi.woff2) format("woff2")}
+:root{color-scheme:light;--ink:#101840;--soft:#525a80;--line:#d5d9ea;--blue:#1f45c8;--red:#c92a1e;--emas:#ecd19a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#fff;color:var(--ink);font:17px/1.5 Satoshi,"Segoe UI",system-ui,sans-serif}
+header{position:relative;isolation:isolate;color:#fff;padding:clamp(28px,6vw,56px) 20px;background:radial-gradient(70% 720px at 100% 0,#8c3a63,#5a2f7a8c 48%,#2a2a7a00),linear-gradient(160deg,#1d3fae,#121a58)}
+header::before{content:"";position:absolute;inset:0;z-index:-1;background:url(latar.webp) 60% 45%/cover;mix-blend-mode:multiply;opacity:.42}
+header>*,main{max-width:640px;margin-inline:auto}h1{font-size:clamp(32px,7vw,46px);line-height:1.1;letter-spacing:-.02em;margin-block:0}header p{margin-block:10px 0;color:#dfe5ff}
+main{padding:28px 20px 56px}h2{font-size:23px;line-height:1.2;margin:0}p{margin:0}[hidden]{display:none!important}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}form>*{grid-column:1/-1}form>.s{grid-column:span 1}form h2:not(:first-child){margin-top:14px}
+label{display:block;font-weight:500}label small,.soft{font-weight:400;font-size:15px;color:var(--soft)}label small{display:block}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:50px;margin-top:5px;padding:9px 12px;font:inherit;font-weight:400;color:inherit;background:#fff;border:1.5px solid var(--soft);border-radius:6px}textarea{resize:vertical}
+[aria-invalid=true]{border-color:var(--red)!important}.e{display:block;font-weight:500;font-size:15px;color:var(--red)}.e:empty{display:none}
+.cek{display:flex;gap:12px;align-items:start;font-weight:400}.cek input{flex:none;width:24px;height:24px;margin:1px 0 0;accent-color:var(--blue)}
+button{font:inherit;font-weight:500;min-height:54px;padding:10px 20px;border:0;border-radius:6px;background:var(--blue);color:#fff;cursor:pointer}button:disabled{opacity:.6;cursor:default}
+:is(input,select,textarea,button):focus-visible{outline:3px solid var(--emas);outline-offset:2px}h2:focus{outline:0}
+.info{padding:12px 14px;border:1.5px solid var(--line);border-radius:8px;margin-bottom:22px}.jebak{position:absolute;left:-9999px}#beres{display:grid;gap:16px;justify-items:start}
+@media(max-width:420px){form>.s{grid-column:1/-1}form>.s.d{grid-column:span 1}}
+</style></head><body>
+<header><h1>Daftar member</h1><p>Isi data di bawah, sekitar 3 menit. Staf kami akan memeriksa dan menghubungi Anda lewat WhatsApp.</p></header>
+<main>
+<p class="info" id="belum" role="status" hidden></p>
+<form id="f" novalidate>
+ <h2>Data diri</h2>
+ <label>Nama lengkap<input id="nama" maxlength="60" autocomplete="name"><span class="e"></span></label>
+ <label>No WhatsApp<input id="wa" type="tel" maxlength="22" autocomplete="tel" placeholder="0812…"><span class="e"></span></label>
+ <label class="s">Jenis kelamin<select id="jk"><option value="">Pilih</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select><span class="e"></span></label>
+ <label class="s">Tanggal lahir<input id="tl" type="date" min="1900-01-01" autocomplete="bday"><span class="e"></span></label>
+ <label id="lwali" hidden>Nama orang tua atau wali<small>Diperlukan karena usia Anda di bawah 18 tahun.</small><input id="wali" maxlength="60" autocomplete="off"><span class="e"></span></label>
+ <label class="s d">Tinggi (cm)<input id="ta" inputmode="decimal" maxlength="6" autocomplete="off"><span class="e"></span></label>
+ <label class="s d">Berat (kg)<input id="ba" inputmode="decimal" maxlength="6" autocomplete="off"><span class="e"></span></label>
+ <h2>Paket</h2>
+ <label>Paket yang diminati<select id="pk"><option value="">Pilih paket</option><option value="1">Paket 1 (15 kali pertemuan per bulan)</option><option value="2">Paket 2 (10 kali pertemuan per bulan)</option><option value="3">Paket 3 (8 kali pertemuan per bulan)</option></select><span class="e"></span></label>
+ <h2>Kesehatan</h2><p class="soft">Membantu coach menyesuaikan latihan supaya aman. Boleh dikosongkan.</p>
+ <label>Riwayat kesehatan<textarea id="rk" rows="2" maxlength="500" placeholder="Misalnya asma, hipertensi, atau tidak ada"></textarea></label>
+ <label>Riwayat cedera atau operasi<textarea id="rc" rows="2" maxlength="500" placeholder="Misalnya lutut kanan, 2024, atau tidak ada"></textarea></label>
+ <div class="jebak" aria-hidden="true"><label>Situs web<input id="situs" tabindex="-1" autocomplete="off"></label></div>
+ <div><label class="cek"><input type="checkbox" id="setuju"><span id="tset"></span></label><span class="e" id="eset"></span></div>
+ <span class="e" id="err" role="alert"></span><button id="ok">Kirim pendaftaran</button>
+</form>
+<div id="beres" hidden><h2 tabindex="-1" id="bj">Pendaftaran terkirim</h2><p>Terima kasih, <b id="bn"></b>. Staf kami akan memeriksa data Anda dan menghubungi lewat WhatsApp. Pembayaran dan jadwal latihan diatur bersama staf.</p><button type="button" id="lagi">Daftarkan orang lain</button></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),C=window.GYM_CLOUD||{},aktif=!!(C.url&&C.key&&!/^sb_secret_/.test(C.key)),F=['nama','wa','jk','tl','wali','ta','ba','pk','rk','rc'];
+const rapi=t=>t.replace(/\s+/g,' ').trim(),angka=t=>{t=t.trim().replace(',','.');return/^\d+(\.\d+)?$/.test(t)?+t:null},p2=n=>String(n).padStart(2,'0'),kini=()=>{const d=new Date;return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const usia=t=>/^\d{4}-\d\d-\d\d$/.test(t)?+kini().slice(0,4)-+t.slice(0,4)-(kini().slice(5)<t.slice(5)?1:0):null;
+/* 0812…, 812…, +62 812… menjadi 62812…; nomor luar negeri ditulis dengan + di depan. Sama dengan index.html. */
+const bacaWa=t=>{t=t.trim();if(!/^\+?[\d\s().-]+$/.test(t))return null;const a=t.replace(/\D/g,''),z=t[0]==='+'?a:a[0]==='0'?'62'+a.slice(1):a[0]==='8'?'62'+a:a;return/^62/.test(z)?/^628\d{7,11}$/.test(z)?z:null:t[0]==='+'&&/^[1-9]\d{7,14}$/.test(z)?z:null};
+const anak=()=>{const u=usia($('tl').value);return u!==null&&u>=0&&u<18};
+function wali(){const a=anak();$('lwali').hidden=!a;$('tset').textContent=(a?'Saya orang tua atau wali pendaftar. ':'')+'Saya setuju data ini, termasuk data kesehatan, disimpan dan dipakai pengelola gym untuk keanggotaan dan latihan. Data bisa diminta dihapus lewat staf.'}
+const tanda=(i,t)=>{const n=$(i),e=i==='setuju'?$('eset'):n.parentNode.querySelector('.e');if(e)e.textContent=t;t?n.setAttribute('aria-invalid','true'):n.removeAttribute('aria-invalid')};
+function periksa(){const v=Object.fromEntries(F.map(i=>[i,$(i).value])),x={},nm=rapi(v.nama),ta=angka(v.ta),ba=angka(v.ba);
+ if(nm.length<2)x.nama='Isi nama lengkap.';if(!v.wa.trim())x.wa='Isi no WhatsApp.';else if(!bacaWa(v.wa))x.wa='No WhatsApp tidak valid. Contoh: 081234567890.';if(!v.jk)x.jk='Pilih jenis kelamin.';
+ if(!v.tl||v.tl<'1900'||v.tl>kini())x.tl='Isi tanggal lahir yang benar.';if(anak()&&rapi(v.wali).length<2)x.wali='Isi nama orang tua atau wali.';
+ if(v.ta.trim()&&(ta===null||ta<100||ta>230))x.ta='Isi angka 100 sampai 230.';if(v.ba.trim()&&(ba===null||ba<25||ba>300))x.ba='Isi angka 25 sampai 300.';if(!v.pk)x.pk='Pilih paket.';if(!$('setuju').checked)x.setuju='Centang persetujuan untuk melanjutkan.';
+ for(const i of[...F,'setuju'])tanda(i,x[i]||'');const s=[...F,'setuju'].find(i=>x[i]);if(s){$(s).focus();return null}
+ return{nama:nm,wa:bacaWa(v.wa),jk:v.jk,tl:v.tl,wali:anak()?rapi(v.wali):'',ta,ba,pk:v.pk,rk:v.rk.trim(),rc:v.rc.trim(),setuju:true}}
+$('tl').max=kini();wali();$('tl').addEventListener('input',wali);$('f').addEventListener('input',ev=>{if(ev.target.id!=='situs')tanda(ev.target.id,'');$('err').textContent=''});
+if(!aktif){$('belum').hidden=false;$('belum').textContent='Pendaftaran online belum dibuka. Silakan mendaftar langsung ke staf di gym.';$('ok').disabled=true}
+$('f').addEventListener('submit',async ev=>{ev.preventDefault();if(!aktif||$('ok').disabled)return;const p=periksa();if(!p)return;const b=$('ok');b.disabled=true;b.textContent='Mengirim…';let h='gagal';
+ if($('situs').value)h='ok';else try{const r=await fetch(C.url.replace(/\/+$/,'')+'/rest/v1/rpc/kirim_pendaftaran',{method:'POST',headers:{'content-type':'application/json',apikey:C.key,...(C.key.startsWith('ey')&&{authorization:'Bearer '+C.key})},body:JSON.stringify({p})});if(r.ok)h=await r.json()}catch{}
+ b.disabled=false;b.textContent='Kirim pendaftaran';
+ if(h!=='ok'){$('err').textContent={tidak_valid:'Ada data yang belum benar. Periksa lagi isian di atas.',penuh:'Pendaftaran online sedang penuh. Coba lagi nanti atau hubungi staf di gym.'}[h]||'Pendaftaran gagal terkirim. Periksa internet, lalu coba lagi.';return}
+ $('bn').textContent=p.nama;$('f').reset();wali();$('f').hidden=true;$('beres').hidden=false;scrollTo(0,0);$('bj').focus()});
+$('lagi').addEventListener('click',()=>{$('beres').hidden=true;$('f').hidden=false;scrollTo(0,0);$('nama').focus()});
+}
+</script></body></html>
