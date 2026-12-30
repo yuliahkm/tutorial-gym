@@ -6,7 +6,7 @@
   const ada = !!(C.url && C.key);
   if (window.claude) return;
   const root = document.documentElement, el = i => document.getElementById(i);
-  /* Database tersambung: umum hanya melihat Gerakan dan Keamanan, halaman staf meminta login.
+  /* Database tersambung: umum hanya melihat Gerakan dan Tips, halaman staf meminta login.
      Tanpa database semua menu terbuka dan data hanya di browser masing-masing. #masuk selalu membuka halaman login. */
   let staf = false, anggota = false;
   const keMember = () => location.replace(location.pathname + '?member' + (/^#(progres|nutrisi|program-member)$/.test(location.hash) ? location.hash : '#progres'));
@@ -21,7 +21,7 @@
   };
   jaga(); addEventListener('hashchange', jaga);
   const gaya = document.createElement('style');
-  gaya.textContent = `nav.band:has(#wb-ms){position:relative;padding-right:150px}#wb-ms{position:absolute;top:10px;right:clamp(12px,1.6vw,28px);display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 18px 6px 14px;border:1.5px solid #ffffff73;border-radius:99px;line-height:1.2;transition:background-color .2s,color .2s}#wb-ms::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--org) center/contain no-repeat;mask:var(--org) center/contain no-repeat;--org:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4.2'/%3E%3Cpath d='M4 20.5c.8-4 4-6 8-6s7.2 2 8 6'/%3E%3C/svg%3E")}#wb-ms:hover,#wb-ms[aria-current]{background:#fff;color:#17349c;border-color:#fff}@media(max-width:480px){nav.band:has(#wb-ms){padding-right:112px}#wb-ms{top:8px;gap:6px;padding:6px 13px 6px 10px}}
+  gaya.textContent = `nav.band:has(#wb-ms){position:relative;padding-right:150px}#wb-ms{position:absolute;top:10px;right:clamp(12px,1.6vw,28px);display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 18px 6px 14px;border:1.5px solid #ffffff73;border-radius:99px;line-height:1.2;transition:background-color .2s,color .2s}#wb-ms::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--org) center/contain no-repeat;mask:var(--org) center/contain no-repeat;--org:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4.2'/%3E%3Cpath d='M4 20.5c.8-4 4-6 8-6s7.2 2 8 6'/%3E%3C/svg%3E")}#wb-ms:hover,#wb-ms[aria-current]{background:#fff;color:#17349c;border-color:#fff}@media(max-width:720px){nav.band:has(#wb-ms){padding-right:8px}#wb-ms{position:static;flex:0 1 auto;flex-direction:column;justify-content:center;gap:3px;min-width:44px;padding:6px 4px 7px;border:0;border-radius:12px;font-size:12px;white-space:nowrap}#wb-ms::before{width:20px;height:20px;margin:3px}}
 .publik nav a:is([href="#program"],[href="#progres"],[href="#kehadiran"]):not(#wb-ms),.publik #sesi,.publik :is(#kecatat,#lalu,#sets,#catat,#pp,#t-ket){display:none!important}
 .terkunci body>*:not(#wb-masuk){display:none!important}#wb-masuk{display:none}.terkunci #wb-masuk{display:grid;place-items:center;min-height:100vh;padding:20px;background:linear-gradient(160deg,#1d3fae,#121a58)}
 #wb-masuk form{display:grid;gap:14px;width:min(400px,100%);padding:28px 24px;border-radius:12px;background:var(--bg);color:var(--ink)}#wb-masuk [hidden]{display:none}#wb-masuk label{flex:none}
