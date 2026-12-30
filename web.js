@@ -201,9 +201,9 @@ ${htmlSandi}
     const K = 'gym1tautan', t = location.hash.match(/^#k=([0-9a-f]{32})$/)?.[1];
     if (t) localStorage.setItem(K, t);
     if (!/^#(progres|nutrisi|program-member)$/.test(location.hash)) history.replaceState(null, '', '#progres');
-    const boleh = '[data-it],[data-ib],[data-av],[data-ap],[data-pm],[data-w],[data-qm],[data-qn],[data-jv],[data-jc],#p-lagi,#av-c,#av-t,#jv-c,#jv-t,#balik', diam = '[data-pe]:not([data-pe=""]),[data-ih],[data-qc],[data-qr],[data-ut]';
+    const boleh = '[data-it],[data-ib],[data-av],[data-ap],[data-kv],[data-kp],#kv-c,#kv-t,[data-pm],[data-w],[data-qm],[data-qn],[data-jv],[data-jc],#p-lagi,#av-c,#av-t,#jv-c,#jv-t,#balik', diam = '[data-pe]:not([data-pe=""]),[data-ih],[data-qc],[data-qr],[data-ut]';
     const g = document.createElement('style');
-    g.textContent = `.lihat main button:not(${boleh},${diam}),.lihat #sesi,.lihat #v-nutrisi .sub,.lihat #n-isi>div:first-child,.lihat #n-status,.lihat #p-pil,.lihat #p-tanpa,.lihat #p-kosong a,.lihat #p-lat>div:last-child>p,.lihat #i-f,.lihat #n-dm,.lihat #uk-isi details:has(#uk-f),.lihat #uk-isi details:has(#ft-isi),.lihat #as-f,.lihat #as-r em,.lihat #q-cd.soft,.lihat #q-pil,.lihat #q-f,.lihat #q-ling,.lihat #q-cat,.lihat #p-log u,.lihat #q-log u{display:none!important}
+    g.textContent = `.lihat main button:not(${boleh},${diam}),.lihat #sesi,.lihat #v-nutrisi .sub,.lihat #n-isi>div:first-child,.lihat #n-status,.lihat #p-pil,.lihat #p-tanpa,.lihat #p-kosong a,.lihat #p-lat>div:last-child>p,.lihat #i-f,.lihat #n-dm,.lihat #uk-isi details:has(#uk-f),.lihat #uk-isi details:has(#ft-isi),.lihat #as-f,.lihat #as-r em,.lihat #ak-f,.lihat #ak-r em,.lihat #q-cd.soft,.lihat #q-pil,.lihat #q-f,.lihat #q-ling,.lihat #q-cat,.lihat #p-log u,.lihat #q-log u{display:none!important}
 .lihat main :is(${diam}){pointer-events:none;text-decoration:none!important;color:inherit!important}.lihat #q-tab td [data-qc]{color:#fff!important}.lihat #n-isi{grid-template-columns:minmax(0,1fr)}.lihat #n-f :disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;background:light-dark(#f5f7fd,#10183e);border-color:var(--line)}`;
     document.head.append(g);
     /* Pengaman kedua: ketukan dan kiriman selain yang diizinkan dihentikan sebelum sampai ke aplikasi. */
