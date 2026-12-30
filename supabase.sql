@@ -282,6 +282,61 @@ grant execute on function public.lihat_member(text) to anon, authenticated;
 revoke execute on function public.hubungkan_akun(text, text), public.member_saya(), public.lihat_saya() from public, anon, authenticated;
 grant execute on function public.hubungkan_akun(text, text), public.member_saya(), public.lihat_saya() to authenticated;
 
+-- ---------- permintaan akun (halaman Daftar) ----------
+-- Siapa pun boleh mendaftar, jadi mendaftar TIDAK memberi hak apa pun. Hak baru ada setelah admin menyetujui Staff
+-- (tambah_staf) atau staf menghubungkan Member ke datanya (hubungkan_akun).
+create table if not exists public.permintaan_akun (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  email text not null,
+  jenis text not null check (jenis in ('staf', 'member')),
+  ditolak boolean not null default false,
+  dibuat timestamptz not null default now()
+);
+alter table public.permintaan_akun enable row level security;
+revoke all on public.permintaan_akun from anon, authenticated;
+grant select on public.permintaan_akun to authenticated;
+drop policy if exists permintaan_baca on public.permintaan_akun;
+create policy permintaan_baca on public.permintaan_akun for select to authenticated
+  using ((select privat.is_admin()) or (jenis = 'member' and (select privat.is_staf())));
+
+-- Mencatat permintaan akun yang sedang login. Jawaban: staf atau member (menunggu), ditolak, aktif, atau belum.
+create or replace function public.minta_akun(p_jenis text default null) returns text
+language plpgsql security definer set search_path = ''
+as $$ declare v public.permintaan_akun; begin
+  if auth.uid() is null then raise exception 'belum login' using errcode = '42501'; end if;
+  if exists (select 1 from public.staf where user_id = auth.uid()) or exists (select 1 from public.akun_member where user_id = auth.uid()) then return 'aktif'; end if;
+  if p_jenis in ('staf', 'member') then
+    insert into public.permintaan_akun as a (user_id, email, jenis) select id, email, p_jenis from auth.users where id = auth.uid()
+      on conflict (user_id) do update set jenis = excluded.jenis where not a.ditolak and a.jenis <> excluded.jenis;
+  end if;
+  select * into v from public.permintaan_akun where user_id = auth.uid();
+  return case when v.user_id is null then 'belum' when v.ditolak then 'ditolak' else v.jenis end;
+end $$;
+
+create or replace function public.tolak_akun(p_user uuid) returns void
+language plpgsql security definer set search_path = ''
+as $$ begin
+  if not privat.is_staf() then raise exception 'bukan staf' using errcode = '42501'; end if;
+  update public.permintaan_akun set ditolak = true where user_id = p_user and (jenis = 'member' or privat.is_admin());
+end $$;
+
+-- Permintaan selesai begitu akunnya menjadi staf atau terhubung ke member.
+create or replace function privat.selesai_minta() returns trigger
+language plpgsql security definer set search_path = ''
+as $$ begin delete from public.permintaan_akun where user_id = new.user_id; return new; end $$;
+drop trigger if exists staf_selesai_minta on public.staf;
+create trigger staf_selesai_minta after insert on public.staf for each row execute function privat.selesai_minta();
+drop trigger if exists akun_selesai_minta on public.akun_member;
+create trigger akun_selesai_minta after insert on public.akun_member for each row execute function privat.selesai_minta();
+revoke execute on function privat.selesai_minta() from public;
+revoke execute on function public.minta_akun(text), public.tolak_akun(uuid) from public, anon, authenticated;
+grant execute on function public.minta_akun(text), public.tolak_akun(uuid) to authenticated;
+do $$ begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'permintaan_akun') then
+    alter publication supabase_realtime add table public.permintaan_akun;
+  end if;
+end $$;
+
 -- ADMIN PERTAMA: ganti alamat di bawah dengan email akun yang sudah dibuat di Authentication > Users.
 -- Saat menjalankan ulang, biarkan saja: admin yang sudah ada tetap dipakai.
 do $$ declare v_email text := 'GANTI@EMAIL.ANDA'; begin

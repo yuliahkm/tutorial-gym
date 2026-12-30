@@ -7,7 +7,7 @@ Database, login, dan foto memakai Supabase. Halamannya ditayangkan di Vercel. Ke
 1. Daftar di https://supabase.com, lalu **New project**. Pilih region **Singapore** dan simpan kata sandi databasenya.
 2. Buka **Authentication > Users > Add user > Create new user**. Isi email dan kata sandi Anda, centang **Auto Confirm User**.
 3. Buka **SQL Editor**, tempel seluruh isi `supabase.sql`. Di bagian paling bawah, ganti `GANTI@EMAIL.ANDA` dengan email tadi, lalu **Run**. Hasilnya harus "Success".
-4. Di **Authentication > Sign In / Providers**, matikan **Allow new users to sign up**.
+4. Di **Authentication > Sign In / Providers**, nyalakan **Allow new users to sign up**, lalu buka **Email** dan matikan **Confirm email**. Tanpa ini, menu **Daftar** tidak jalan, karena email konfirmasi bawaan Supabase tidak dikirim ke orang di luar tim proyek Anda. Orang yang mendaftar belum bisa membuka data apa pun sampai disetujui.
 
 ## 2. Sambungkan aplikasi
 
@@ -38,7 +38,7 @@ Di Command Prompt:
 
 Untuk pertanyaan framework pilih **Other**, build command dikosongkan. Setiap ada perubahan file, jalankan lagi `npx vercel --prod`.
 
-Setelah database tersambung, pengunjung umum hanya melihat **Gerakan** dan **Tips**. **Program**, **Progress**, dan **Member** baru muncul setelah staf login lewat menu **Masuk** dengan jenis anggota **Staff**. Selama `config.js` kosong, semua menu terbuka untuk siapa saja dan datanya hanya tersimpan di browser masing-masing.
+Setelah database tersambung, pengunjung umum hanya melihat **Gerakan** dan **Tips**. **Program**, **Progress**, dan **Member** baru muncul setelah staf login lewat menu **Masuk**. Selama `config.js` kosong, semua menu terbuka untuk siapa saja dan datanya hanya tersimpan di browser masing-masing.
 
 ## 5. Buka pendaftaran mandiri
 
@@ -50,15 +50,19 @@ Tautan dan QR-nya ada di aplikasi, halaman **Member > Kehadiran**, bagian **Pend
 
 1. Buka aplikasi dari alamat Vercel, lalu **Member > Kehadiran > Edit** pada nama member.
 2. Ketuk **Akses member (login dan tautan)**, lalu pilih salah satu:
-   - **Login email**: buat akun member di Supabase seperti langkah 1.2, isi emailnya di sini, lalu **Hubungkan**. Member masuk lewat menu **Masuk** dengan jenis anggota **Member**.
+   - **Login email**: minta member mendaftar dulu lewat menu **Daftar** dengan jenis anggota **Member**, isi emailnya di sini, lalu **Hubungkan**. Setelah itu member masuk lewat menu **Masuk**.
    - **Tautan pribadi**: **Salin tautan** atau **Kirim lewat WhatsApp**. Tidak perlu akun.
+
+Cara lain untuk login email: ketuk **Permintaan akun** di baris paling atas, pilih data membernya, lalu **Setujui**. Karena email tidak dikonfirmasi otomatis, pastikan dulu ke orangnya bahwa email itu memang miliknya.
 
 Member melihat Progress serta Nutrisi & Program miliknya sendiri dan tidak bisa mengubah apa pun. Kalau tautan bocor, pakai **Ganti tautan** atau **Cabut tautan**. Untuk login, pakai **Putuskan login**. Keduanya otomatis tidak berlaku saat member dikeluarkan.
 
 ## 7. Tambah staf
 
-1. Buat akunnya di Supabase seperti langkah 1.2.
-2. Di aplikasi, klik **Kelola staf**, isi emailnya, lalu **Tambahkan**.
-3. Minta staf mengganti kata sandinya lewat **Ganti kata sandi**.
+1. Minta calon staf membuka menu **Daftar**, lalu mengisi email, password, dan jenis anggota **Staff**.
+2. Masuk dengan akun admin, ketuk **Permintaan akun** di baris paling atas, lalu **Setujui**. Permintaan Staff hanya terlihat oleh admin.
+3. Calon staf mengetuk **Periksa lagi** atau masuk lagi.
+
+Permintaan dari orang yang tidak dikenal: pilih **Tolak**.
 
 Staf yang berhenti: **Kelola staf > Cabut akses**, lalu hapus akunnya di Supabase.
