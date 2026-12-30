@@ -38,7 +38,7 @@ Di Command Prompt:
 
 Untuk pertanyaan framework pilih **Other**, build command dikosongkan. Setiap ada perubahan file, jalankan lagi `npx vercel --prod`.
 
-Setelah database tersambung, pengunjung umum hanya melihat **Gerakan** dan **Keamanan**. **Program**, **Progres**, dan **Member** baru muncul setelah staf mengetuk **Masuk staf** dan login. Selama `config.js` kosong, semua menu terbuka untuk siapa saja dan datanya hanya tersimpan di browser masing-masing.
+Setelah database tersambung, pengunjung umum hanya melihat **Gerakan** dan **Keamanan**. **Program**, **Progres**, dan **Member** baru muncul setelah staf login lewat menu **Masuk** dengan jenis anggota **Staff**. Selama `config.js` kosong, semua menu terbuka untuk siapa saja dan datanya hanya tersimpan di browser masing-masing.
 
 ## 5. Buka pendaftaran mandiri
 
@@ -49,9 +49,11 @@ Tautan dan QR-nya ada di aplikasi, halaman **Member > Kehadiran**, bagian **Pend
 ## 6. Beri member akses lihat
 
 1. Buka aplikasi dari alamat Vercel, lalu **Member > Kehadiran > Edit** pada nama member.
-2. Ketuk **Tautan member (hanya lihat)**, lalu **Salin tautan** atau **Kirim lewat WhatsApp**.
+2. Ketuk **Akses member (login dan tautan)**, lalu pilih salah satu:
+   - **Login email**: buat akun member di Supabase seperti langkah 1.2, isi emailnya di sini, lalu **Hubungkan**. Member masuk lewat menu **Masuk** dengan jenis anggota **Member**.
+   - **Tautan pribadi**: **Salin tautan** atau **Kirim lewat WhatsApp**. Tidak perlu akun.
 
-Member melihat Progres serta Nutrisi & Program miliknya sendiri dan tidak bisa mengubah apa pun. Kalau tautan bocor, pakai **Ganti tautan** atau **Cabut tautan**. Tautan otomatis tidak berlaku saat member dikeluarkan.
+Member melihat Progres serta Nutrisi & Program miliknya sendiri dan tidak bisa mengubah apa pun. Kalau tautan bocor, pakai **Ganti tautan** atau **Cabut tautan**. Untuk login, pakai **Putuskan login**. Keduanya otomatis tidak berlaku saat member dikeluarkan.
 
 ## 7. Tambah staf
 

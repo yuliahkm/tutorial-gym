@@ -1,22 +1,28 @@
-/* Lapisan online: login staf, database, dan foto lewat Supabase. Hanya aktif bila config.js diisi.
+/* Lapisan online: login staf dan member, database, dan foto lewat Supabase. Tanpa config.js hanya halaman Masuk yang tampil.
    Menyediakan window.claude.use('db' | 'user' | 'assets') yang sudah dipakai index.html. */
 (() => {
   const C = window.GYM_CLOUD || {};
   const lihat = new URLSearchParams(location.search).has('member');
   const ada = !!(C.url && C.key);
-  if (window.claude || (!lihat && !ada)) return; // tanpa database semua menu terbuka, data hanya di browser masing-masing
+  if (window.claude) return;
   const root = document.documentElement, el = i => document.getElementById(i);
-  /* Database tersambung: umum hanya melihat Gerakan dan Keamanan, halaman staf meminta login. */
-  let staf = false;
+  /* Database tersambung: umum hanya melihat Gerakan dan Keamanan, halaman staf meminta login.
+     Tanpa database semua menu terbuka dan data hanya di browser masing-masing. #masuk selalu membuka halaman login. */
+  let staf = false, anggota = false;
+  const keMember = () => location.replace(location.pathname + '?member' + (/^#(progres|nutrisi|program-member)$/.test(location.hash) ? location.hash : '#progres'));
   const jaga = () => {
-    if (lihat || staf) return;
-    const h = /^#(program|progres|kehadiran|nutrisi|program-member)$/.test(location.hash);
-    root.classList.add('publik'); root.classList.toggle('terkunci', h);
+    if (lihat) return;
+    const m = location.hash === '#masuk';
+    if (staf) { if (m) location.hash = 'kehadiran'; return; }
+    const h = m || ada && /^#(program|progres|kehadiran|nutrisi|program-member)$/.test(location.hash);
+    if (h && anggota) { keMember(); return; }
+    root.classList.toggle('publik', ada); root.classList.toggle('terkunci', h);
     if (h) el('wb-e')?.focus();
   };
   jaga(); addEventListener('hashchange', jaga);
   const gaya = document.createElement('style');
-  gaya.textContent = `.publik nav a:is([href="#program"],[href="#progres"],[href="#kehadiran"]):not(#wb-ms),.publik #sesi,.publik :is(#kecatat,#lalu,#sets,#catat,#pp,#t-ket){display:none!important}
+  gaya.textContent = `nav.band:has(#wb-ms){position:relative;padding-right:150px}#wb-ms{position:absolute;top:10px;right:clamp(12px,1.6vw,28px);display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 18px 6px 14px;border:1.5px solid #ffffff73;border-radius:99px;line-height:1.2;transition:background-color .2s,color .2s}#wb-ms::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:var(--org) center/contain no-repeat;mask:var(--org) center/contain no-repeat;--org:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4.2'/%3E%3Cpath d='M4 20.5c.8-4 4-6 8-6s7.2 2 8 6'/%3E%3C/svg%3E")}#wb-ms:hover,#wb-ms[aria-current]{background:#fff;color:#17349c;border-color:#fff}@media(max-width:480px){nav.band:has(#wb-ms){padding-right:112px}#wb-ms{top:8px;gap:6px;padding:6px 13px 6px 10px}}
+.publik nav a:is([href="#program"],[href="#progres"],[href="#kehadiran"]):not(#wb-ms),.publik #sesi,.publik :is(#kecatat,#lalu,#sets,#catat,#pp,#t-ket){display:none!important}
 .terkunci body>*:not(#wb-masuk){display:none!important}#wb-masuk{display:none}.terkunci #wb-masuk{display:grid;place-items:center;min-height:100vh;padding:20px;background:linear-gradient(160deg,#1d3fae,#121a58)}
 #wb-masuk form{display:grid;gap:14px;width:min(400px,100%);padding:28px 24px;border-radius:12px;background:var(--bg);color:var(--ink)}#wb-masuk [hidden]{display:none}#wb-masuk label{flex:none}
 #wb-akun{display:flex;flex-wrap:wrap;gap:0 18px;align-items:center;justify-content:flex-end;padding:0 max(16px,calc((100% - 1240px)/2),4vw);background:#0a1038;color:#d5deff;font-size:14px}#wb-akun span{margin-right:auto;overflow-wrap:anywhere}#wb-akun button{min-height:36px;padding:4px 0;font-size:14px;color:#fff;text-decoration:underline;text-underline-offset:3px}
@@ -26,9 +32,13 @@
   const dom = new Promise(r => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', r, { once: true }) : r());
   /* Hanya boleh kunci publik. Kunci rahasia melewati semua aturan akses. */
   const rahasia = k => { if (/^sb_secret_/.test(k)) return true; try { return JSON.parse(atob(k.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'service_role'; } catch { return false; } };
+  let sb, saya, buka, keluarSaya = false;
+  const pesan = t => el('wb-err').textContent = t;
+  const muatPustaka = () => new Promise((ok, no) => { const n = document.createElement('script'); n.src = 'supabase.js'; n.onload = ok; n.onerror = no; document.head.append(n); });
+  const htmlSandi = `<dialog id="wb-sandi" aria-labelledby="wb-pj"><form id="wb-pf" novalidate><h2 id="wb-pj" style="flex:1 1 100%;margin:0">Ganti kata sandi</h2><label style="flex:1 1 100%">Kata sandi baru<input class="isian" id="wb-p1" type="password" autocomplete="new-password"></label><label style="flex:1 1 100%">Ulangi kata sandi baru<input class="isian" id="wb-p2" type="password" autocomplete="new-password"></label><span class="salah" id="wb-pe" role="alert"></span><button class="go">Simpan</button><button type="button" class="o" id="wb-pb">Tutup</button></form></dialog>`;
   if (lihat) { modeMember(); return; }
-  const pustaka = new Promise((ok, no) => { const n = document.createElement('script'); n.src = 'supabase.js'; n.onload = ok; n.onerror = no; document.head.append(n); });
-  let sb, saya, buka;
+  if (!ada) { dom.then(() => { tampil(); menuMasuk(); el('wb-ket').textContent = 'Login belum aktif karena database belum disambungkan. Untuk sementara semua menu bisa dibuka tanpa login.'; jaga(); }); return; }
+  const pustaka = muatPustaka();
   const siap = new Promise(r => buka = r);
   window.claude = { use: async n => { await siap; return { db, assets, pendaftaran, akses, user: { id: async () => saya.id, can: async () => true } }[n] || null; } };
 
@@ -80,7 +90,10 @@
   /* Tautan pribadi member. */
   const akses = {
     kode: async (id, baru) => cek(await sb.rpc('tautan_member', { p_member: id, p_baru: !!baru })),
-    cabut: async id => { cek(await sb.from('akses_member').delete().eq('member_id', id)); }
+    cabut: async id => { cek(await sb.from('akses_member').delete().eq('member_id', id)); },
+    akun: async id => cek(await sb.from('akun_member').select('email').eq('member_id', id).maybeSingle())?.email || '',
+    hubungkan: async (id, email) => cek(await sb.rpc('hubungkan_akun', { p_member: id, p_email: email })),
+    putus: async id => { cek(await sb.from('akun_member').delete().eq('member_id', id)); }
   };
   function sambungLangsung() {
     sb.channel('dokumen').on('postgres_changes', { event: '*', schema: 'public', table: 'dokumen' }, x => { const p = x.new?.path || x.old?.path; if (p) kena(p); })
@@ -108,41 +121,46 @@
     if (n && !confirm(`${n} catatan belum terkirim ke database dan akan hilang bila Anda keluar sekarang. Tetap keluar?`)) return;
     keluarSaya = true; await sb.auth.signOut({ scope: 'local' }); bersih(); location.reload();
   }
-  let keluarSaya = false;
-  const pesan = t => el('wb-err').textContent = t;
   function tampil() {
-    document.body.insertAdjacentHTML('afterbegin', `<div id="wb-masuk"><form id="wb-f" novalidate><h1 style="font-size:28px">Masuk</h1><p id="wb-ket" class="soft">Khusus staf gym. <a href="#gerakan" style="color:inherit">Kembali ke Gerakan</a></p>
-<label id="wb-le">Email<input class="isian" id="wb-e" type="email" autocomplete="username"></label><label id="wb-ls">Kata sandi<input class="isian" id="wb-s" type="password" autocomplete="current-password"></label>
-<span class="salah" id="wb-err" role="alert"></span><button class="go" id="wb-ok">Masuk</button><button type="button" class="o" id="wb-lain" hidden>Pakai akun lain</button></form></div>`);
+    document.body.insertAdjacentHTML('afterbegin', `<div id="wb-masuk"><form id="wb-f" novalidate><h1 style="font-size:28px">Masuk</h1><p id="wb-ket" class="soft">Untuk staf dan member gym.</p>
+<label id="wb-le">Email<input class="isian" id="wb-e" type="email" autocomplete="username"></label><label id="wb-ls">Password<input class="isian" id="wb-s" type="password" autocomplete="current-password"></label><label id="wb-lj">Jenis Anggota<select class="isian" id="wb-j"><option value="">Pilih</option><option value="staf">Staff</option><option value="member">Member</option></select></label>
+<span class="salah" id="wb-err" role="alert"></span><button class="go" id="wb-ok">Masuk</button><button type="button" class="o" id="wb-lain" hidden>Pakai akun lain</button><a href="#gerakan" style="color:inherit">Kembali ke Gerakan</a></form></div>`);
     el('wb-f').addEventListener('submit', async ev => {
-      ev.preventDefault(); const email = el('wb-e').value.trim(), password = el('wb-s').value;
-      if (!sb) return; if (!email || !password) { pesan('Isi email dan kata sandi.'); return; }
+      ev.preventDefault(); const email = el('wb-e').value.trim(), password = el('wb-s').value, jenis = el('wb-j').value;
+      if (!email || !password) { pesan('Isi email dan password.'); return; } if (!jenis) { pesan('Pilih jenis anggota.'); return; }
+      if (!ada) { pesan('Login belum aktif karena database belum disambungkan.'); return; } if (!sb) return;
       pesan(''); el('wb-ok').disabled = true; el('wb-ok').textContent = 'Memeriksa…';
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       el('wb-ok').disabled = false; el('wb-ok').textContent = 'Masuk';
-      if (error) { pesan(error.code === 'invalid_credentials' || /invalid login/i.test(error.message) ? 'Email atau kata sandi salah.' : error.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.' : 'Tidak bisa masuk. Periksa internet, lalu coba lagi.'); return; }
-      el('wb-s').value = ''; masuk(data.user);
+      if (error) { pesan(error.code === 'invalid_credentials' || /invalid login/i.test(error.message) ? 'Email atau password salah.' : error.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.' : 'Tidak bisa masuk. Periksa internet, lalu coba lagi.'); return; }
+      el('wb-s').value = ''; masuk(data.user, jenis);
     });
     el('wb-lain').addEventListener('click', keluar);
   }
-  async function masuk(u) {
+  function menuMasuk() { document.querySelector('nav').insertAdjacentHTML('beforeend', '<a href="#masuk" id="wb-ms">Masuk</a>'); }
+  /* jenis: pilihan di halaman Masuk, kosong bila melanjutkan login sebelumnya. Peran yang berlaku selalu dari database. */
+  async function masuk(u, jenis) {
+    const salah = async t => { await sb.auth.signOut({ scope: 'local' }); pesan(`Akun ini terdaftar sebagai ${t}. Pilih ${t} di Jenis Anggota, lalu masuk lagi.`); };
     const r = await sb.from('staf').select('peran').eq('user_id', u.id).maybeSingle();
     let peran = r.data?.peran;
     /* Tanpa internet, pakai peran terakhir. Database tetap memeriksa haknya sendiri. */
     if (r.error) { try { const c = JSON.parse(localStorage.getItem('gym1peran')); if (c?.id === u.id) peran = c.p; } catch { } if (!peran) { pesan('Database belum bisa dihubungi. Periksa internet, lalu muat ulang halaman.'); return; } }
+    if (peran && jenis === 'member') { await salah('Staff'); return; }
+    if (!peran && (await sb.rpc('member_saya')).data) {
+      if (jenis === 'staf') { await salah('Member'); return; }
+      localStorage.removeItem('gym1tautan'); anggota = true;
+      if (jenis) keMember(); else { el('wb-ms').textContent = 'Data saya'; jaga(); }
+      return;
+    }
     if (!peran) {
       try { if (JSON.parse(localStorage.getItem('gym1hadir'))?.uid === u.id) bersih(); } catch { }
-      el('wb-ket').textContent = `Akun ${u.email} belum terdaftar sebagai staf. Minta admin menambahkannya di menu Kelola staf, lalu muat ulang halaman ini.`;
-      for (const i of ['wb-le', 'wb-ls', 'wb-ok']) el(i).hidden = true; el('wb-lain').hidden = false; return;
+      el('wb-ket').textContent = `Akun ${u.email} belum terdaftar sebagai staf atau member. Minta staf gym mendaftarkannya, lalu muat ulang halaman ini.`;
+      for (const i of ['wb-le', 'wb-ls', 'wb-lj', 'wb-ok']) el(i).hidden = true; el('wb-lain').hidden = false; return;
     }
     localStorage.setItem('gym1peran', JSON.stringify({ id: u.id, p: peran }));
-    saya = u; staf = true; panel(peran === 'admin'); el('wb-ms').remove(); root.classList.remove('terkunci', 'publik'); buka(); sambungLangsung();
+    saya = u; staf = true; panel(peran === 'admin'); el('wb-ms').remove(); root.classList.remove('terkunci', 'publik'); buka(); sambungLangsung(); jaga();
   }
-  function panel(admin) {
-    el('wb-masuk').insertAdjacentHTML('afterend', `<div id="wb-akun"><span id="wb-nm"></span>${admin ? '<button type="button" id="wb-bs">Kelola staf</button>' : ''}<button type="button" id="wb-bp">Ganti kata sandi</button><button type="button" id="wb-bk">Keluar</button></div>
-<dialog id="wb-sandi" aria-labelledby="wb-pj"><form id="wb-pf" novalidate><h2 id="wb-pj" style="flex:1 1 100%;margin:0">Ganti kata sandi</h2><label style="flex:1 1 100%">Kata sandi baru<input class="isian" id="wb-p1" type="password" autocomplete="new-password"></label><label style="flex:1 1 100%">Ulangi kata sandi baru<input class="isian" id="wb-p2" type="password" autocomplete="new-password"></label><span class="salah" id="wb-pe" role="alert"></span><button class="go">Simpan</button><button type="button" class="o" id="wb-pb">Tutup</button></form></dialog>
-<dialog id="wb-staf" aria-labelledby="wb-sj"><form id="wb-sf" novalidate><h2 id="wb-sj" style="flex:1 1 100%;margin:0">Kelola staf</h2><p class="soft">Semua staf bisa melihat dan mengubah data member. Buat akunnya dulu di dashboard Supabase (Authentication, Users), lalu tambahkan emailnya di sini.</p><ul id="wb-sl"></ul><label style="flex:1 1 100%">Email staf<input class="isian" id="wb-se" type="email" autocomplete="off"></label><span class="salah" id="wb-sr" role="alert"></span><button class="go">Tambahkan</button><button type="button" class="o" id="wb-sb">Tutup</button></form></dialog>`);
-    el('wb-nm').textContent = saya.email; el('wb-bk').addEventListener('click', keluar);
+  function pasangSandi() {
     el('wb-bp').addEventListener('click', () => { el('wb-pf').reset(); el('wb-pe').textContent = ''; el('wb-sandi').showModal(); });
     el('wb-pb').addEventListener('click', () => el('wb-sandi').close());
     el('wb-pf').addEventListener('submit', async ev => {
@@ -152,6 +170,13 @@
       if (error) { e(error.code === 'same_password' ? 'Pakai kata sandi yang berbeda dari sekarang.' : error.code === 'weak_password' ? 'Kata sandi terlalu lemah. Pakai yang lebih panjang.' : 'Kata sandi gagal diganti. Coba keluar, masuk lagi, lalu ulangi.'); return; }
       el('wb-pf').reset(); e('Kata sandi sudah diganti.');
     });
+  }
+  function panel(admin) {
+    el('wb-masuk').insertAdjacentHTML('afterend', `<div id="wb-akun"><span id="wb-nm"></span>${admin ? '<button type="button" id="wb-bs">Kelola staf</button>' : ''}<button type="button" id="wb-bp">Ganti kata sandi</button><button type="button" id="wb-bk">Keluar</button></div>
+${htmlSandi}
+<dialog id="wb-staf" aria-labelledby="wb-sj"><form id="wb-sf" novalidate><h2 id="wb-sj" style="flex:1 1 100%;margin:0">Kelola staf</h2><p class="soft">Semua staf bisa melihat dan mengubah data member. Buat akunnya dulu di dashboard Supabase (Authentication, Users), lalu tambahkan emailnya di sini.</p><ul id="wb-sl"></ul><label style="flex:1 1 100%">Email staf<input class="isian" id="wb-se" type="email" autocomplete="off"></label><span class="salah" id="wb-sr" role="alert"></span><button class="go">Tambahkan</button><button type="button" class="o" id="wb-sb">Tutup</button></form></dialog>`);
+    el('wb-nm').textContent = saya.email; el('wb-bk').addEventListener('click', keluar);
+    pasangSandi();
     if (!admin) return;
     const isi = async () => {
       const { data, error } = await sb.from('staf').select('user_id,email,peran').order('email'); if (error) { el('wb-sr').textContent = 'Daftar staf gagal dimuat.'; return; }
@@ -183,32 +208,40 @@
     document.head.append(g);
     /* Pengaman kedua: ketukan dan kiriman selain yang diizinkan dihentikan sebelum sampai ke aplikasi. */
     const tolak = ev => { ev.preventDefault(); ev.stopImmediatePropagation(); };
-    document.addEventListener('click', ev => { const b = ev.target.closest?.('button'); if (b && !b.closest('#wb-akun,#wb-masuk') && !b.matches(boleh)) tolak(ev); }, true);
-    document.addEventListener('submit', tolak, true);
+    document.addEventListener('click', ev => { const b = ev.target.closest?.('button'); if (b && !b.closest('#wb-akun,#wb-masuk,#wb-sandi') && !b.matches(boleh)) tolak(ev); }, true);
+    document.addEventListener('submit', ev => { if (ev.target.id !== 'wb-pf') tolak(ev); }, true);
 
     let isi = {}, id = null, buka; const siap = new Promise(r => buka = r), D = new Set(), salin = x => JSON.parse(JSON.stringify(x)), no = async () => { throw { code: 'invalid_argument' }; };
     const foto = p => ({ metadata: { fromCache: false }, docs: Object.keys(isi).filter(k => k.slice(0, k.lastIndexOf('/')) === p).sort().map(k => ({ id: k.slice(p.length + 1), data: () => salin(isi[k]) })) });
     const db = { collection: p => ({ get: async () => foto(p), onSnapshot: f => { const l = { p, f }; D.add(l); setTimeout(() => D.has(l) && f(foto(p))); return () => D.delete(l); } }), doc: p => ({ get: async () => ({ exists: p in isi, data: () => isi[p] && salin(isi[p]) }), set: no, update: no, delete: no, acquire: no }) };
     window.claude = { use: async n => { await siap; return { db, user: { id: async () => 'member', can: async () => true } }[n] || null; } };
-    const ket = (j, k, ulang) => { el('wb-mj').textContent = j; el('wb-mk').textContent = k; el('wb-mu').hidden = !ulang; };
+    const ket = (j, k, ulang) => { el('wb-mj').textContent = j; el('wb-mk').textContent = k; el('wb-mu').hidden = !ulang; el('wb-ml').hidden = !!ulang; };
+    const keMasuk = async () => { localStorage.removeItem(K); if (sb) { keluarSaya = true; await sb.auth.signOut({ scope: 'local' }); } location.replace(location.pathname + '#masuk'); };
     async function muat() {
       const k = localStorage.getItem(K);
       if (!C.url || !C.key || rahasia(C.key)) return ket('Belum dibuka', 'Halaman member belum tersambung ke database. Hubungi staf gym.');
-      if (!k) return ket('Buka lewat tautan Anda', 'Halaman ini dibuka lewat tautan pribadi. Minta tautannya ke staf gym.');
-      let r; try { const x = await fetch(C.url.replace(/\/+$/, '') + '/rest/v1/rpc/lihat_member', { method: 'POST', headers: { 'content-type': 'application/json', apikey: C.key, ...(C.key.startsWith('ey') && { authorization: 'Bearer ' + C.key }) }, body: JSON.stringify({ p_kode: k }) }); if (!x.ok) throw 0; r = await x.json(); }
+      let r;
+      if (!k) try {
+        if (!sb) { await muatPustaka(); sb = supabase.createClient(C.url, C.key); sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT' && id && !keluarSaya) location.reload(); }); }
+        const { data } = await sb.auth.getSession(); if (!data.session) return ket('Belum masuk', 'Masuk dengan email dan password, atau buka lewat tautan pribadi dari staf gym.');
+        const x = await sb.rpc('lihat_saya'); if (x.error) throw 0; r = x.data;
+        if (!r && !id) return ket('Data belum tersedia', 'Akun ini tidak terhubung ke member yang aktif. Hubungi staf gym.');
+        if (r) el('wb-bp').hidden = false;
+      } catch { if (!id) ket('Tidak bisa memuat', 'Periksa internet, lalu coba lagi.', true); return; }
+      else try { const x = await fetch(C.url.replace(/\/+$/, '') + '/rest/v1/rpc/lihat_member', { method: 'POST', headers: { 'content-type': 'application/json', apikey: C.key, ...(C.key.startsWith('ey') && { authorization: 'Bearer ' + C.key }) }, body: JSON.stringify({ p_kode: k }) }); if (!x.ok) throw 0; r = await x.json(); }
       catch { if (!id) ket('Tidak bisa memuat', 'Periksa internet, lalu coba lagi.', true); return; }
       if (!r) { if (id) { location.reload(); return; } return ket('Tautan tidak berlaku', 'Tautan ini sudah diganti atau dicabut. Minta tautan baru ke staf gym.'); }
       isi = r.dok; if (id) { for (const l of D) l.f(foto(l.p)); return; }
       id = r.id; el('wb-nm').textContent = (isi['gym/data/member/' + id]?.n || 'Member') + ', hanya lihat'; root.classList.remove('terkunci'); buka();
     }
     dom.then(() => {
-      document.body.insertAdjacentHTML('afterbegin', `<div id="wb-masuk"><form><h1 style="font-size:28px" id="wb-mj">Memuat…</h1><p id="wb-mk" role="status"></p><button type="button" class="go" id="wb-mu" hidden>Coba lagi</button></form></div><div id="wb-akun"><span id="wb-nm"></span><button type="button" id="wb-mx">Keluar dari perangkat ini</button></div>`);
-      el('wb-mu').addEventListener('click', muat); el('wb-mx').addEventListener('click', () => { localStorage.removeItem(K); location.reload(); });
+      document.body.insertAdjacentHTML('afterbegin', `<div id="wb-masuk"><form><h1 style="font-size:28px" id="wb-mj">Memuat…</h1><p id="wb-mk" role="status"></p><button type="button" class="go" id="wb-mu" hidden>Coba lagi</button><button type="button" class="go" id="wb-ml" hidden>Ke halaman Masuk</button></form></div><div id="wb-akun"><span id="wb-nm"></span><button type="button" id="wb-bp" hidden>Ganti kata sandi</button><button type="button" id="wb-mx">Keluar</button></div>${htmlSandi}`);
+      el('wb-mu').addEventListener('click', muat); el('wb-mx').addEventListener('click', keMasuk); el('wb-ml').addEventListener('click', keMasuk); pasangSandi();
       muat(); document.addEventListener('visibilitychange', () => { if (!document.hidden && id) muat(); });
     });
   }
   (async () => {
-    await dom; tampil(); document.querySelector('nav').insertAdjacentHTML('beforeend', '<a href="#kehadiran" id="wb-ms">Masuk staf</a>');
+    await dom; tampil(); menuMasuk();
     if (rahasia(C.key)) { pesan('config.js berisi kunci rahasia. Ganti dengan Publishable key, lalu buat ulang kunci rahasianya di Supabase.'); return; }
     try { await pustaka; } catch { pesan('File supabase.js tidak ditemukan.'); return; }
     sb = supabase.createClient(C.url, C.key);

@@ -204,10 +204,42 @@ as $$ declare v text; begin
   return v;
 end $$;
 
-create or replace function public.lihat_member(p_kode text) returns jsonb
+-- Akun login member: satu akun untuk satu member, hanya bisa melihat datanya sendiri. Dihubungkan oleh staf.
+create table if not exists public.akun_member (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  member_id text not null unique check (member_id ~ '^s[a-z0-9]{1,30}$'),
+  email text not null,
+  dibuat timestamptz not null default now()
+);
+alter table public.akun_member enable row level security;
+revoke all on public.akun_member from anon, authenticated;
+grant select, delete on public.akun_member to authenticated;
+drop policy if exists akun_staf on public.akun_member;
+create policy akun_staf on public.akun_member for all to authenticated using ((select privat.is_staf())) with check ((select privat.is_staf()));
+
+create or replace function public.hubungkan_akun(p_member text, p_email text) returns text
+language plpgsql security definer set search_path = ''
+as $$ declare v_id uuid; v_email text; begin
+  if not privat.is_staf() then raise exception 'bukan staf' using errcode = '42501'; end if;
+  if not exists (select 1 from public.dokumen where path = 'gym/data/member/' || p_member) then return 'member_tidak_ada'; end if;
+  select id, email into v_id, v_email from auth.users where lower(email) = lower(trim(p_email));
+  if v_id is null then return 'tidak_ada'; end if;
+  if exists (select 1 from public.staf where user_id = v_id) then return 'staf'; end if;
+  if exists (select 1 from public.akun_member where user_id = v_id and member_id <> p_member) then return 'dipakai'; end if;
+  delete from public.akun_member where member_id = p_member;
+  insert into public.akun_member (user_id, member_id, email) values (v_id, p_member, v_email);
+  return 'ok';
+end $$;
+
+-- Member yang terhubung dengan akun yang sedang login, atau null.
+create or replace function public.member_saya() returns text
+language sql stable security definer set search_path = ''
+as $$ select member_id from public.akun_member where user_id = auth.uid() $$;
+
+-- Semua data satu member. Hanya dipanggil dari lihat_member dan lihat_saya, yang memeriksa haknya dulu.
+create or replace function privat.isi_member(v text) returns jsonb
 language plpgsql stable security definer set search_path = ''
-as $$ declare v text; m jsonb; begin
-  select member_id into v from public.akses_member where kode = p_kode;
+as $$ declare m jsonb; begin
   if v is null then return null; end if;
   select data into m from public.dokumen where path = 'gym/data/member/' || v;
   if m is null or coalesce(m ->> 'x', '0') = '1' then return null; end if; -- member yang sudah keluar
@@ -223,22 +255,37 @@ as $$ declare v text; m jsonb; begin
     ) t));
 end $$;
 
--- Tautan ikut mati saat member dihapus permanen.
+create or replace function public.lihat_member(p_kode text) returns jsonb
+language sql stable security definer set search_path = ''
+as $$ select privat.isi_member((select member_id from public.akses_member where kode = p_kode)) $$;
+
+create or replace function public.lihat_saya() returns jsonb
+language sql stable security definer set search_path = ''
+as $$ select privat.isi_member((select member_id from public.akun_member where user_id = auth.uid())) $$;
+
+-- Tautan dan akun login ikut mati saat member dihapus permanen.
 create or replace function privat.hapus_akses() returns trigger
 language plpgsql security definer set search_path = ''
 as $$ begin
-  if old.koleksi = 'gym/data/member' then delete from public.akses_member where member_id = substr(old.path, length('gym/data/member/') + 1); end if;
+  if old.koleksi = 'gym/data/member' then
+    delete from public.akses_member where member_id = substr(old.path, length('gym/data/member/') + 1);
+    delete from public.akun_member where member_id = substr(old.path, length('gym/data/member/') + 1);
+  end if;
   return old;
 end $$;
 drop trigger if exists dokumen_hapus_akses on public.dokumen;
 create trigger dokumen_hapus_akses after delete on public.dokumen for each row execute function privat.hapus_akses();
-revoke execute on function privat.hapus_akses() from public;
+revoke execute on function privat.hapus_akses(), privat.isi_member(text) from public;
 revoke execute on function public.tautan_member(text, boolean), public.lihat_member(text) from public, anon, authenticated;
 grant execute on function public.tautan_member(text, boolean) to authenticated;
 grant execute on function public.lihat_member(text) to anon, authenticated;
+revoke execute on function public.hubungkan_akun(text, text), public.member_saya(), public.lihat_saya() from public, anon, authenticated;
+grant execute on function public.hubungkan_akun(text, text), public.member_saya(), public.lihat_saya() to authenticated;
 
 -- ADMIN PERTAMA: ganti alamat di bawah dengan email akun yang sudah dibuat di Authentication > Users.
+-- Saat menjalankan ulang, biarkan saja: admin yang sudah ada tetap dipakai.
 do $$ declare v_email text := 'GANTI@EMAIL.ANDA'; begin
+  if v_email like 'GANTI@%' and exists (select 1 from public.staf where peran = 'admin') then return; end if;
   insert into public.staf (user_id, email, peran)
     select id, email, 'admin' from auth.users where lower(email) = lower(v_email)
     on conflict (user_id) do update set peran = 'admin';
