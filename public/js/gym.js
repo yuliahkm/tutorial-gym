@@ -226,7 +226,7 @@ function ik(A,B,l1,l2,dir){let dx=B[0]-A[0],dy=B[1]-A[1],D=Math.hypot(dx,dy)||1,
 const ln=(a,b,w,c)=>`<path d="M${r1(a[0])} ${r1(a[1])}L${r1(b[0])} ${r1(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
 const ci=(p,r,c,x='')=>`<circle cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r}" fill="${c}" ${x}/>`;
 const re=(x,y,w,h,c,q=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${c}"/>`;
-const BODY='#f3f0ff',FAR='#9fb0ee',HOT='#ff5a4a',FHOT='#c9434f',MET='#0e1f61',PAD='#0b194f',YEL='#ffd23c',CAB='#b9c6fb';
+const BODY='#f3f0ff',FAR='#9fb0ee',HOT='#ff5a4a',FHOT='#c9434f',MET='#2f5f96',PAD='#24507f',YEL='#ffd23c',CAB='#b9c6fb';
 function scene(e,hand,ank){const s=e.scene;
  if(s==='bench')return re(105,221,135,11,PAD,5)+re(122,232,8,50,MET)+re(214,232,8,50,MET);
  if(s==='thrust')return re(72,222,72,13,PAD,5)+re(82,235,8,47,MET)+re(126,235,8,47,MET);
@@ -252,7 +252,7 @@ function draw(e,p){const[a,b]=e.p,H=mix(a.h,b.h,p),T=(a.t+(b.t-a.t)*p)*Math.PI/1
  let ha=a.A?mix(a.A,b.A,p):mix(a.a,b.a,p).map((v,i)=>v+S[i]);if(e.arc)ha=ha.map((v,i)=>v+e.arc[i]*k);
  let F=mix(a.f,b.f,p);if(e.farc)F=F.map((v,i)=>v+e.farc[i]*k);
  const V=mix(a.v||[20,6],b.v||[20,6],p),c=(x,far)=>on(x)?far?FHOT:HOT:far?FAR:BODY;
- let o=re(40,282,320,3,'#8fa4f5',0);
+ let o=re(40,282,320,3,'#5cb0ff',0);
  const leg=(h,f,v,far)=>{const[kn,an]=ik(h,f,54,52,-1);return ln(an,[an[0]+v[0],an[1]+v[1]],9,far?MET:YEL)+ln(kn,an,13,c('shin',far))+ln(h,kn,18,c('thigh',far))};
  const arm=(s,h,far,dir=e.eb)=>{const[el,w]=ik(s,h,38,36,dir);return[ln(s,el,12,c('uarm',far))+ln(el,w,10,far?FAR:BODY)+ci(w,6,far?FAR:BODY)+(on('delt')?ci(s,9,far?FHOT:HOT):''),w]};
  if(e.front){const X=H[0],mir=q=>[2*X-q[0],q[1]],sr=[S[0]+19,S[1]+3],[R,w]=arm(sr,[ha[0]+19,ha[1]+3]);

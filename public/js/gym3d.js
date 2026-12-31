@@ -46,7 +46,7 @@ window.Gym3D = async (THREE, E, HM) => {
 
   /* ---------- bahan ---------- */
   const mat = (c, r = .6, m = 0) => new THREE.MeshStandardMaterial({ envMapIntensity: .42, color: new THREE.Color(c).convertSRGBToLinear(), roughness: r, metalness: m });
-  const M = { body: mat('#ece8f8', .62), shoe: mat('#ffd23c', .5), hair: mat('#1b2a6b', .7), steel: mat('#d5dbee', .25, .8), dark: mat('#1a2452', .5, .15), pad: mat('#141f52', .75), plate: mat('#f7b90a', .5), rim: mat('#c99a10', .5), floor: mat('#2a4cc4', .9), mat2: mat('#1c2036', .7), edge: mat('#7f97f2', .8) };
+  const M = { body: mat('#ece8f8', .62), shoe: mat('#ffd23c', .5), hair: mat('#1b2a6b', .7), steel: mat('#d5dbee', .25, .8), dark: mat('#1a2452', .5, .15), pad: mat('#141f52', .75), plate: mat('#f7b90a', .5), rim: mat('#c99a10', .5), floor: mat('#1466b8', .9), mat2: mat('#1c2036', .7), edge: mat('#5cb0ff', .8) };
   const KEYS = { pec: 'dada', delt: 'bahu', tri: 'trisep', bi: 'bisep', back: 'punggung', abs: 'perut', glute: 'bokong', quad: 'paha depan', ham: 'paha belakang', calf: 'betis' };
   /* otot aktif diwarnai di permukaan tubuh: aH = 0..1 per titik, uUp = kuatnya kontraksi */
   const hot = { uRed: { value: new THREE.Color('#ff3b2b').convertSRGBToLinear() }, uUp: { value: 0 } }, skins = [];
