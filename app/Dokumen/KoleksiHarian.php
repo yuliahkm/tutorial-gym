@@ -2,7 +2,6 @@
 
 namespace App\Dokumen;
 
-use App\Models\Member;
 use Illuminate\Database\Eloquent\Builder;
 
 /** Catatan semua member dalam satu bulan, satu dokumen per hari: {d, h: {idMember: nilai}}. */
@@ -20,7 +19,7 @@ abstract class KoleksiHarian extends Koleksi
 
     public function baca(?string $id = null): array
     {
-        $kueri = $this->kueri()
+        $kueri = $this->batasi($this->kueri())
             ->when($id, fn ($q) => $q->where('tanggal', $id))
             ->when(! $id && $this->bulan, fn ($q) => $q->whereBetween('tanggal', [$this->bulan.'-01', date('Y-m-t', strtotime($this->bulan.'-01'))]))
             ->when($this->member, fn ($q, $i) => $q->where('member_id', $i));
@@ -42,14 +41,14 @@ abstract class KoleksiHarian extends Koleksi
             $this->hapus($id);
         }
         $h = self::isian($isi);
-        // Member yang sudah dihapus staf lain dilewati. Barisnya dikunci supaya dua staf tidak saling menimpa.
-        foreach (Member::whereKey(array_map('strval', array_keys($h)))->orderBy('id')->lockForUpdate()->pluck('id') as $member) {
+        // Member yang sudah dihapus atau dipegang staf lain dilewati. Barisnya dikunci supaya dua staf tidak saling menimpa.
+        foreach ($this->member()->whereKey(array_map('strval', array_keys($h)))->orderBy('id')->lockForUpdate()->pluck('id') as $member) {
             $this->taruhNilai($member, $id, is_string($h[$member]) ? $h[$member] : '');
         }
     }
 
     public function hapus(string $id): void
     {
-        $this->kueri()->where('tanggal', $id)->delete();
+        $this->batasi($this->kueri())->where('tanggal', $id)->delete();
     }
 }

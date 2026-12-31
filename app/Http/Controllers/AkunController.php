@@ -63,20 +63,31 @@ class AkunController extends Controller
         return response()->json('ok');
     }
 
-    /** Member yang sudah punya akun, supaya tidak ditawarkan lagi. */
-    public function terhubung(): JsonResponse
+    /** Pilihan coach: semua akun staf untuk admin, dan hanya dirinya sendiri untuk staf. */
+    public function coach(Request $r): JsonResponse
     {
-        return response()->json(AkunMember::pluck('member_id'));
+        $admin = $r->user()->admin();
+        $l = User::with('profil')->where('peran', 'staf')->when(! $admin, fn ($q) => $q->whereKey($r->user()->id))->get();
+
+        return response()->json(['admin' => $admin, 'daftar' => $l->map(fn ($u) => ['id' => $u->id, 'nama' => $u->namaCoach()])->sortBy('nama', SORT_NATURAL | SORT_FLAG_CASE)->values()]);
     }
 
-    public function akunMember(Member $member): JsonResponse
+    /** Member yang sudah punya akun, supaya tidak ditawarkan lagi. */
+    public function terhubung(Request $r): JsonResponse
     {
+        return response()->json(AkunMember::whereIn('member_id', Member::pegangan($r->user())->select('id'))->pluck('member_id'));
+    }
+
+    public function akunMember(Request $r, string $member): JsonResponse
+    {
+        $member = Member::pegangan($r->user())->findOrFail($member);
+
         return response()->json(['email' => $member->akun?->user->email ?? '']);
     }
 
     public function hubungkan(Request $r, string $member): JsonResponse
     {
-        if (! Member::whereKey($member)->exists()) {
+        if (! Member::pegangan($r->user())->whereKey($member)->exists()) {
             return response()->json('member_tidak_ada');
         }
         $user = $this->cari($r);
@@ -98,8 +109,9 @@ class AkunController extends Controller
         return response()->json($kode);
     }
 
-    public function putuskan(string $member): JsonResponse
+    public function putuskan(Request $r, string $member): JsonResponse
     {
+        Member::pegangan($r->user())->findOrFail($member);
         AkunMember::where('member_id', $member)->delete();
 
         return response()->json('ok');
@@ -108,7 +120,7 @@ class AkunController extends Controller
     /** Memberi kode yang sudah ada, atau membuat baru. baru=true mengganti kode sehingga tautan lama mati. */
     public function tautan(Request $r, string $member): JsonResponse
     {
-        if (! Member::whereKey($member)->exists()) {
+        if (! Member::pegangan($r->user())->whereKey($member)->exists()) {
             return response()->json(null);
         }
         $baru = ['kode' => bin2hex(random_bytes(16)), 'dibuat_oleh' => $r->user()->id];
@@ -120,8 +132,9 @@ class AkunController extends Controller
         return response()->json($tautan->kode);
     }
 
-    public function cabutTautan(string $member): JsonResponse
+    public function cabutTautan(Request $r, string $member): JsonResponse
     {
+        Member::pegangan($r->user())->findOrFail($member);
         TautanMember::where('member_id', $member)->delete();
 
         return response()->json('ok');

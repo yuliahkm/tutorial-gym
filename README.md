@@ -16,6 +16,7 @@ Alamat http://tutorial-gym.test juga bisa dipakai setelah Laragon dimuat ulang.
 |---|---|
 | Admin | `php artisan gym:admin`. Perintah yang sama mengganti kata sandi admin yang lupa. |
 | Staff | Mendaftar lewat menu Daftar, lalu admin menyetujui di **Permintaan akun**. |
+| Coach | Setiap akun staff. Admin memilih coach di Edit data member; staff hanya melihat member yang coach-nya dia. |
 | Member | Mendaftar lewat menu Daftar, lalu staf menghubungkannya ke data member. Hanya bisa melihat datanya sendiri. |
 | Calon member | Mengisi `/daftar`, lalu staf memeriksa di halaman Member. |
 

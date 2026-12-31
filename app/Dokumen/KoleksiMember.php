@@ -4,6 +4,7 @@ namespace App\Dokumen;
 
 use App\Models\BerkasFoto;
 use App\Models\Member;
+use App\Models\User;
 
 class KoleksiMember extends Koleksi
 {
@@ -11,10 +12,10 @@ class KoleksiMember extends Koleksi
 
     public function baca(?string $id = null): array
     {
-        return Member::with(['paket', 'masaAktif'])
+        return $this->member()->with(['paket', 'masaAktif', 'pelatih.profil'])
             ->when($id ?? $this->member, fn ($q, $i) => $q->whereKey($i))
             ->orderBy('id')->get()
-            ->mapWithKeys(fn (Member $m) => [$m->id => $m->keDokumen() + [
+            ->mapWithKeys(fn (Member $m) => [$m->id => ['co' => $m->pelatih?->namaCoach() ?? (string) $m->coach] + $m->keDokumen() + [
                 'pk' => self::objek($m->paket->mapWithKeys(fn ($p) => [$p->mulai => (string) $p->paket])->all()),
                 'rp' => $m->masaAktif->map(fn ($r) => ['dr' => $r->dari, 'sp' => $r->sampai, 'd' => (string) $r->dicatat])->all(),
             ]])->all();
@@ -25,6 +26,10 @@ class KoleksiMember extends Koleksi
         if (! Member::idSah($id)) {
             throw new DataTidakSah;
         }
+        $kini = Member::lockForUpdate()->find($id);
+        if ($kini && $this->coach && $kini->coach_id !== $this->coach) {
+            return;
+        }
         if (! $ganti && $lama = $this->baca($id)[$id] ?? null) {
             $pk = (array) $lama['pk'];
             $isi += $lama;
@@ -34,7 +39,15 @@ class KoleksiMember extends Koleksi
         if ($kolom['nama'] === null) {
             throw new DataTidakSah;
         }
+        $kolom['coach_id'] = $this->coach ?? self::coachSah(array_key_exists('ci', $isi) ? $kolom['coach_id'] : $kini?->coach_id, $kini?->coach_id);
+        if ($kolom['coach_id']) {
+            $kolom['coach'] = mb_substr(User::find($kolom['coach_id'])->namaCoach(), 0, 60);
+        }
         self::taruh(Member::class, ['id' => $id], $kolom);
+        if ($kini && $kini->coach_id !== $kolom['coach_id']) {
+            // Layar coach lama dan baru memuat ulang semua catatan, bukan hanya daftar membernya.
+            Perubahan::catatSemua();
+        }
 
         $m = Member::lockForUpdate()->find($id);
         $m->paket()->delete();
@@ -51,9 +64,18 @@ class KoleksiMember extends Koleksi
         }
     }
 
+    /** Coach harus akun staf. Coach lama yang sudah bukan staf dibiarkan sampai admin menggantinya. */
+    private static function coachSah(?int $id, ?int $lama): ?int
+    {
+        return $id !== null && ($id === $lama || User::where('peran', 'staf')->whereKey($id)->exists()) ? $id : null;
+    }
+
     /** Semua catatan member ikut terhapus lewat cascade di database; berkas fotonya dihapus di sini. */
     public function hapus(string $id): void
     {
+        if (! $this->member()->whereKey($id)->exists()) {
+            return;
+        }
         BerkasFoto::whereIn('id', fn ($q) => $q->select('berkas_foto_id')->from('foto_member')->where('member_id', $id))->get()->each->delete();
         Member::whereKey($id)->delete();
     }

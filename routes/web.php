@@ -53,6 +53,7 @@ Route::prefix('api')->group(function () {
         Route::get('permintaan', [AkunController::class, 'permintaan']);
         Route::post('permintaan/{user}/tolak', [AkunController::class, 'tolak']);
 
+        Route::get('coach', [AkunController::class, 'coach']);
         Route::get('member/terhubung', [AkunController::class, 'terhubung']);
         Route::get('member/{member}/akun', [AkunController::class, 'akunMember']);
         Route::put('member/{member}/akun', [AkunController::class, 'hubungkan']);

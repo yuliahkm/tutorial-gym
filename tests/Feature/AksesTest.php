@@ -63,7 +63,8 @@ class AksesTest extends TestCase
 
         Gudang::simpan('gym/data/member/s1', ['n' => 'Wati'], true);
         $calon = User::firstWhere('email', 'calon@uji.id');
-        $this->sebagai('staf');
+        $staf = $this->sebagai('staf');
+        Gudang::simpan('gym/data/member/s1', ['ci' => $staf->id], false);
         $this->getJson('/api/permintaan')->assertJsonPath('*.email', ['wati@uji.id']);
         $this->postJson("/api/permintaan/$calon->id/tolak")->assertOk();
         $this->assertFalse($calon->permintaan()->first()->ditolak, 'staf biasa tidak bisa menolak calon staf');
@@ -115,7 +116,7 @@ class AksesTest extends TestCase
         $this->assertStringNotContainsString('s2', $r->getContent());
         $this->assertStringNotContainsString('Rahasia', $r->getContent());
 
-        $this->sebagai('staf');
+        $this->sebagai('admin');
         $kode = $this->postJson('/api/member/s1/tautan')->json();
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $kode);
         $this->assertSame($kode, $this->postJson('/api/member/s1/tautan')->json());
@@ -171,7 +172,7 @@ class AksesTest extends TestCase
     public function test_foto_tertutup_dan_ikut_terhapus(): void
     {
         Storage::fake('local');
-        $this->sebagai('staf');
+        $this->sebagai('admin');
         Gudang::simpan('gym/data/member/s1', ['n' => 'Dewi'], true);
         $unggah = fn (string $isi) => $this->call('POST', '/api/foto', [], [], [], ['CONTENT_TYPE' => 'image/jpeg', 'HTTP_ACCEPT' => 'application/json'], $isi);
         $unggah('<?php echo 1;')->assertStatus(422);
@@ -185,7 +186,7 @@ class AksesTest extends TestCase
         $this->assertSame(['2026-12-31d' => $id], $this->dok('gym/data/foto-s1/2026')['h']);
         $this->sebagai(null);
         $this->getJson("/api/foto/$id")->assertForbidden();
-        $this->sebagai('staf');
+        $this->sebagai('admin');
         $this->deleteJson('/api/dokumen', ['alamat' => 'gym/data/member/s1'])->assertOk();
         $this->assertSame([0, []], [BerkasFoto::count(), Storage::disk('local')->allFiles()]);
     }

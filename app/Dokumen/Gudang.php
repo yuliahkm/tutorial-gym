@@ -3,24 +3,39 @@
 namespace App\Dokumen;
 
 use App\Models\Member;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-/** Pintu tunggal aplikasi ke data gym. Hak akses diperiksa sebelum sampai ke sini. */
+/** Pintu tunggal aplikasi ke data gym. Bila $user diisi, staf biasa hanya menyentuh member yang ia pegang. */
 class Gudang
 {
     private const DASAR = 'gym/data/';
 
     /** null bila alamatnya tidak dikenal, atau milik akun lain. */
-    public static function koleksi(string $alamat, ?int $user = null): ?Koleksi
+    public static function koleksi(string $alamat, ?User $user = null): ?Koleksi
     {
-        if ($user !== null && $alamat === "data/users/$user") {
-            return new KoleksiSetPribadi($user);
+        if ($user && $alamat === "data/users/$user->id") {
+            return new KoleksiSetPribadi($user->id);
         }
+        $koleksi = self::cari($alamat, $user);
+        if ($koleksi && $user && ! $user->admin()) {
+            $koleksi->coach = $user->id;
+        }
+
+        return $koleksi;
+    }
+
+    private static function cari(string $alamat, ?User $user): ?Koleksi
+    {
         if (! str_starts_with($alamat, self::DASAR)) {
             return null;
         }
         $nama = substr($alamat, strlen(self::DASAR));
         if (preg_match('/^(asupan|ukuran|asesmen|foto)-(s[a-z0-9]{1,30})$/D', $nama, $x)) {
+            if ($user && ! Member::pegangan($user)->whereKey($x[2])->exists()) {
+                return new KoleksiKosong;
+            }
+
             return $x[1] === 'foto' ? new KoleksiFoto($x[2]) : new KoleksiCatatan($x[1], $x[2]);
         }
         if (preg_match('/^(hadir|latihan)-(\d{4}-(?:0[1-9]|1[0-2]))$/D', $nama, $x)) {
@@ -45,17 +60,17 @@ class Gudang
         return [substr($alamat, 0, $i), substr($alamat, $i + 1)];
     }
 
-    public static function simpan(string $alamat, array $isi, bool $ganti, ?int $user = null): bool
+    public static function simpan(string $alamat, array $isi, bool $ganti, ?User $user = null): bool
     {
         return self::tulis($alamat, $user, fn (Koleksi $k, string $id) => $k->simpan($id, $isi, $ganti));
     }
 
-    public static function hapus(string $alamat, ?int $user = null): bool
+    public static function hapus(string $alamat, ?User $user = null): bool
     {
         return self::tulis($alamat, $user, fn (Koleksi $k, string $id) => $k->hapus($id));
     }
 
-    private static function tulis(string $alamat, ?int $user, \Closure $f): bool
+    private static function tulis(string $alamat, ?User $user, \Closure $f): bool
     {
         [$induk, $id] = self::pecah($alamat);
         $koleksi = $id === '' ? null : self::koleksi($induk, $user);

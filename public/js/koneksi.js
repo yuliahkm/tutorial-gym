@@ -1,5 +1,5 @@
 /* Penghubung tampilan (gym.js) dengan server Laravel: login staf dan member, data gym, dan foto.
-   Menyediakan window.claude.use('db' | 'user' | 'assets' | 'pendaftaran' | 'akses') yang dipakai gym.js. */
+   Menyediakan window.claude.use('db' | 'user' | 'assets' | 'pendaftaran' | 'akses' | 'coach') yang dipakai gym.js. */
 (() => {
   const lihat = new URLSearchParams(location.search).has('member');
   if (window.claude) return;
@@ -53,7 +53,7 @@
   let namaAkun = '';
   if (lihat) { modeMember(); return; }
   const siap = new Promise(r => buka = r);
-  window.claude = { use: async n => { await siap; return { db, assets, pendaftaran, akses, user: { id: async () => saya.id, can: async () => true } }[n] || null; } };
+  window.claude = { use: async n => { await siap; return { db, assets, pendaftaran, akses, coach, user: { id: async () => saya.id, can: async () => true } }[n] || null; } };
 
 
   /* ---------- data gym ---------- */
@@ -99,6 +99,8 @@
     hubungkan: (id, email) => api('PUT', `member/${id}/akun`, { email }),
     putus: id => api('DELETE', `member/${id}/akun`)
   };
+  /* Akun staf yang bisa dipilih sebagai coach. */
+  const coach = { daftar: () => api('GET', 'coach') };
   /* Perubahan dari staf lain: tiap beberapa detik tanya bagian mana yang berubah, lalu muat ulang bagian itu saja. */
   let nomor = null, tanya = false;
   async function cekPerubahan() {
@@ -302,7 +304,7 @@
 ${htmlSandi}
 ${htmlProfil}
 <dialog id="wb-minta" class="wb-d" aria-labelledby="wb-mt"><form id="wb-mf" novalidate><h2 id="wb-mt" style="flex:1 1 100%;margin:0">Permintaan akun</h2><p class="soft">Orang yang mendaftar lewat menu Daftar. Setujui hanya bila Anda mengenalnya dan emailnya benar milik orang itu.</p><ul id="wb-mi"></ul><p id="wb-mr" role="status"></p><button type="button" class="o" id="wb-mc">Tutup</button></form></dialog>
-<dialog id="wb-staf" class="wb-d" aria-labelledby="wb-sj"><form id="wb-sf" novalidate><h2 id="wb-sj" style="flex:1 1 100%;margin:0">Kelola staf</h2><p class="soft">Semua staf bisa melihat dan mengubah data member. Minta orangnya mendaftar lewat menu Daftar, lalu setujui di Permintaan akun atau tambahkan emailnya di sini.</p><ul id="wb-sl"></ul><label style="flex:1 1 100%">Email staf<input class="isian" id="wb-se" type="email" autocomplete="off"></label><span class="salah" id="wb-sr" role="alert"></span><button class="go">Tambahkan</button><button type="button" class="o" id="wb-sb">Tutup</button></form></dialog>`);
+<dialog id="wb-staf" class="wb-d" aria-labelledby="wb-sj"><form id="wb-sf" novalidate><h2 id="wb-sj" style="flex:1 1 100%;margin:0">Kelola staf</h2><p class="soft">Staf hanya bisa melihat dan mengubah member yang coach-nya dia. Admin melihat semuanya. Minta orangnya mendaftar lewat menu Daftar, lalu setujui di Permintaan akun atau tambahkan emailnya di sini.</p><ul id="wb-sl"></ul><label style="flex:1 1 100%">Email staf<input class="isian" id="wb-se" type="email" autocomplete="off"></label><span class="salah" id="wb-sr" role="alert"></span><button class="go">Tambahkan</button><button type="button" class="o" id="wb-sb">Tutup</button></form></dialog>`);
     pasangAkun(); namai(saya.email); el('wb-bk').addEventListener('click', keluar);
     pasangSandi(); pasangProfil(); pasangMinta(); muatMinta();
     if (!admin) return;

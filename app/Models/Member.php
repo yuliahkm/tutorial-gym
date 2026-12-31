@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Models\Concerns\DariDokumen;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -30,6 +32,7 @@ class Member extends Model
             'u' => ['usia', 'bulat', 1, 110],
             'ud' => ['usia_dicatat', 'tanggal'],
             'co' => ['coach', 'teks', 60],
+            'ci' => ['coach_id', 'bulat', 1, PHP_INT_MAX],
             'jk' => ['jenis_kelamin', 'pilih', ['L', 'P']],
             'wa' => ['whatsapp', 'teks', 15],
             'em' => ['email', 'teks', 120],
@@ -39,6 +42,17 @@ class Member extends Model
             'rc' => ['riwayat_cedera', 'teks', 500],
             'st' => ['tanggal_setuju', 'tanggal'],
         ];
+    }
+
+    /** Member yang boleh dilihat dan diubah akun ini. */
+    public static function pegangan(User $user): Builder
+    {
+        return self::query()->when(! $user->admin(), fn ($q) => $q->where('coach_id', $user->id));
+    }
+
+    public function pelatih(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'coach_id');
     }
 
     public static function idSah(mixed $id): bool

@@ -13,7 +13,7 @@ class DokumenTest extends TestCase
 {
     public function test_semua_jenis_data_kembali_persis_sama(): void
     {
-        $this->sebagai('staf');
+        $this->sebagai('admin');
         foreach (Data::semua() as $alamat => $dok) {
             $this->postJson('/api/dokumen', ['alamat' => $alamat, 'isi' => $dok, 'ganti' => true])->assertOk();
             $this->assertEquals($this->rapi($dok), $this->rapi($this->dok($alamat)), $alamat);
@@ -40,7 +40,7 @@ class DokumenTest extends TestCase
 
     public function test_simpan_sebagian_tidak_menimpa_bagian_lain(): void
     {
-        $this->sebagai('staf');
+        $this->sebagai('admin');
         $this->isi('s1');
         Gudang::simpan('gym/data/member/s2', ['n' => 'Andi'], true);
         $this->postJson('/api/dokumen', ['alamat' => 'gym/data/hadir-2026-12/2026-12-30', 'isi' => ['h' => ['s2' => '08:00']]])->assertOk();
@@ -75,7 +75,7 @@ class DokumenTest extends TestCase
 
     public function test_hapus_member_menghapus_semua_datanya(): void
     {
-        $this->sebagai('staf');
+        $this->sebagai('admin');
         $this->isi();
         $this->deleteJson('/api/dokumen', ['alamat' => 'gym/data/member/s1'])->assertOk();
         foreach (['member', 'paket_member', 'masa_aktif', 'kehadiran', 'latihan', 'latihan_gerakan', 'latihan_set', 'asupan', 'ukuran_tubuh', 'target_ukuran', 'asesmen_dewasa', 'asesmen_apki', 'program_member', 'rencana_nutrisi'] as $tabel) {
@@ -86,7 +86,7 @@ class DokumenTest extends TestCase
 
     public function test_daftar_dokumen_dan_bulan(): void
     {
-        $this->sebagai('staf');
+        $this->sebagai('admin');
         $this->isi();
         $this->getJson('/api/dokumen?koleksi=gym/data/hadir-2026-12')->assertOk()->assertJsonPath('*.id', ['2026-12-30', '2026-12-31']);
         $this->getJson('/api/dokumen?koleksi=gym/data/hadir-2026-11')->assertOk()->assertExactJson([]);

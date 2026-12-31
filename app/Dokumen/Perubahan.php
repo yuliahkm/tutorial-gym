@@ -19,6 +19,12 @@ class Perubahan
         }, 3);
     }
 
+    /** Semua data gym dianggap berubah, dipakai saat member pindah coach. */
+    public static function catatSemua(): void
+    {
+        DB::table('perubahan_data')->where('koleksi', 'like', 'gym/data/%')->orderBy('koleksi')->pluck('koleksi')->each(fn ($k) => self::catat($k));
+    }
+
     /** @return array{nomor: int, koleksi: array<int, string>} */
     public static function sejak(int $nomor): array
     {
