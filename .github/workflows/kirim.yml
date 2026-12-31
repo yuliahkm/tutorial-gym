@@ -31,17 +31,12 @@ jobs:
       - name: Rakit aplikasi
         run: bash hosting/rakit.sh HEAD "$RUNNER_TEMP/paket" && mv "$RUNNER_TEMP/paket" paket
 
+      - name: Pasang lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
       - name: Kirim lewat FTP
-        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ftps
-          security: strict
-          timeout: 120000
-          local-dir: ./paket/
-          server-dir: htdocs/
-          exclude: |
-            **/.git/**
-            .env
+        run: bash hosting/kirim.sh paket
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
