@@ -159,7 +159,7 @@
   function masuk(u, barusan) {
     const peran = u.peran;
     if (!peran && u.member) {
-      localStorage.removeItem('gym1tautan'); anggota = true;
+      localStorage.removeItem('gym1tautan'); anggota = true; root.classList.add('anggota');
       if (barusan) keMember(); else { el('wb-dm').remove(); el('wb-ms').textContent = 'Data saya'; jaga(); }
       return;
     }
@@ -331,7 +331,7 @@ ${htmlProfil}
     window.GYM_LIHAT = true; root.classList.add('lihat', 'terkunci');
     const K = 'gym1tautan', t = location.hash.match(/^#k=([0-9a-f]{32})$/)?.[1];
     if (t) localStorage.setItem(K, t);
-    if (!/^#(progres|kehadiran|nutrisi|program-member)$/.test(location.hash)) history.replaceState(null, '', '#progres');
+    if (!/^#(beranda|progres|kehadiran|nutrisi|program-member)$/.test(location.hash)) history.replaceState(null, '', '#progres');
     const boleh = '[data-it],[data-ib],[data-av],[data-ap],[data-kv],[data-kp],#kv-c,#kv-t,[data-pm],[data-w],[data-qm],[data-qn],[data-jv],[data-jc],#p-lagi,[data-hb],#av-c,#av-t,#jv-c,#jv-t,#balik', diam = '[data-pe]:not([data-pe=""]),[data-qc],[data-qr]', diamBaca = '[data-ih],[data-ut]';
     /* Tambahan untuk member yang login. Pemegang tautan pribadi tetap hanya melihat. */
     const bolehIsi = '[data-me],[data-ih],[data-ut],#i-ok,#i-sama,#i-hapus,#n-auto,#n-dmp,#n-f .go,#uk-atur,#uk-g .go,#uk-ghapus,#uk-ok,#uk-hapus,#p-ukb,#mb-f .go,#mb-batal,#urung';

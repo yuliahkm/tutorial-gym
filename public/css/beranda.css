@@ -17,7 +17,11 @@ nav a[href="#beranda"]{--ik:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.
 @media(max-width:480px){nav a:not(#wb-ms),nav a:first-child:not(#wb-ms){min-width:0}}
 @media(prefers-reduced-motion:reduce){.gabung{transition:none}.gabung:hover{transform:none}}
 @media(max-height:480px) and (min-width:761px){#v-beranda h1{font-size:48px}#v-beranda p{margin-top:8px}.gabung{min-height:48px;margin-top:18px}}
+/* yang sudah menjadi member tidak diajak mendaftar lagi */
+:is(.lihat,.anggota) .gabung{display:none}
 /* semboyan di tengah bawah, agak transparan supaya tidak bersaing dengan judul */
 #v-beranda .moto{position:absolute;inset:auto 0 clamp(22px,4vh,40px);max-width:none;margin:0;text-align:center;font-size:clamp(14px,1.05vw,16px);font-weight:500;letter-spacing:.2em;line-height:1.4;white-space:nowrap;color:#ffffff8c}.moto i{margin:0 .05em 0 .1em;font-style:normal;color:#168bffb3}
 @media(max-width:760px){#v-beranda:not([hidden]){padding-bottom:76px}#v-beranda .moto{bottom:26px;font-size:clamp(11px,3.3vw,14px);letter-spacing:.12em}}
 @media(max-height:480px) and (min-width:761px){#v-beranda:not([hidden]){padding-bottom:52px}#v-beranda .moto{bottom:16px;font-size:13px}}
+/* menu member di HP sangat kecil: nama menu terpanjang disingkat supaya tidak berdempetan */
+@media(max-width:360px){nav .pjg{display:none}}
