@@ -23,3 +23,8 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Foto dibungkus sebagai SVG, lihat hosting/bungkus-gambar.php.
+<IfModule mod_mime.c>
+    AddType image/svg+xml .svg
+</IfModule>

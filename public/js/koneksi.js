@@ -20,12 +20,12 @@
     if (r.status === 401 && saya) { if (!keluarSaya) { keluarSaya = true; location.reload(); } }
     let d = null; try { d = await r.clone().json(); } catch { }
     if (!r.ok) throw { code: [401, 403, 422].includes(r.status) ? 'invalid_argument' : 'jaringan', status: r.status, kode: d?.kode };
-    return alamat.startsWith('foto/') && cara === 'GET' ? r.blob() : d;
+    return /^(profil\/)?foto(\/|$)/.test(alamat) && cara === 'GET' ? r.blob() : d;
   }
   const siapaSaya = async () => { const d = await api('GET', 'saya', undefined, 1); token = d.token; return d.akun; };
   /* Umum hanya melihat Gerakan dan Tips; halaman staf meminta login. #masuk dan #daftar selalu membuka halaman akun. */
   let staf = false, anggota = false;
-  const keMember = () => location.replace(location.pathname + '?member' + (/^#(progres|nutrisi|program-member)$/.test(location.hash) ? location.hash : '#progres'));
+  const keMember = () => location.replace(location.pathname + '?member' + (/^#(progres|kehadiran|nutrisi|program-member)$/.test(location.hash) ? location.hash : '#progres'));
   const jaga = () => {
     if (lihat) return;
     const m = /^#(masuk|daftar)$/.test(location.hash);
@@ -193,6 +193,68 @@
       el('wb-pf').reset(); e('Kata sandi sudah diganti.');
     });
   }
+  /* ---------- profil admin dan staf ---------- */
+  const SPESIAL = ['Pembentukan otot', 'Penurunan berat badan', 'Latihan kekuatan', 'Kardio dan HIIT', 'Latihan fungsional', 'Mobilitas dan kelenturan', 'Pemulihan cedera', 'Pemula', 'Lansia'];
+  const htmlProfil = `<dialog id="wb-profil" aria-labelledby="wb-rj"><form id="wb-rf" novalidate><h2 id="wb-rj">Profil</h2>
+<fieldset><legend>Identitas</legend><div id="wb-rg"><span id="wb-rx" role="img" aria-label="Foto profil"></span><div><button type="button" class="o" id="wb-ru">Pilih foto</button><button type="button" class="o" id="wb-rh" hidden>Hapus foto</button><input type="file" id="wb-ri" accept="image/*" hidden></div></div>
+<label class="penuh">Nama lengkap<input class="isian" id="wb-rn" maxlength="60" autocomplete="name"></label>
+<label>Jenis kelamin<select class="isian" id="wb-rk"><option value="">Pilih</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label><label>No WhatsApp<input class="isian" id="wb-rw" type="tel" maxlength="22" autocomplete="tel" placeholder="0812…"></label>
+<label>Tanggal lahir<input class="isian" id="wb-rt" type="date" min="1900-01-01" autocomplete="bday"></label><label>Usia<output class="isian" id="wb-ra" for="wb-rt"></output></label></fieldset>
+<fieldset><legend>Pengalaman dan sertifikasi</legend><label class="penuh">Pengalaman<textarea class="isian" id="wb-rp" rows="3" maxlength="1000" placeholder="Misalnya personal trainer di gym X, 2021 sampai sekarang"></textarea></label><label class="penuh">Sertifikasi<textarea class="isian" id="wb-rs" rows="3" maxlength="1000" placeholder="Satu sertifikat per baris, dengan tahunnya"></textarea></label></fieldset>
+<fieldset><legend>Spesialisasi latihan</legend><div id="wb-rc" class="penuh">${SPESIAL.map(s => `<label><input type="checkbox" value="${s}"><span>${s}</span></label>`).join('')}</div><label class="penuh">Lainnya<input class="isian" id="wb-rl" maxlength="200" placeholder="Pisahkan dengan koma"></label></fieldset>
+<div id="wb-rb"><span class="salah" id="wb-re" role="alert"></span><button class="go" id="wb-ro">Simpan</button><button type="button" class="o" id="wb-rq">Tutup</button></div></form></dialog>`;
+  /* Sama dengan bacaWa di daftar.js: 0812… menjadi 62812…; nomor luar negeri ditulis dengan + di depan. */
+  const nomorWa = t => { if (!/^\+?[\d\s().-]+$/.test(t)) return null; const a = t.replace(/\D/g, ''), z = t[0] === '+' ? a : a[0] === '0' ? '62' + a.slice(1) : a[0] === '8' ? '62' + a : a; return /^62/.test(z) ? /^628\d{7,11}$/.test(z) ? z : null : t[0] === '+' && /^[1-9]\d{7,14}$/.test(z) ? z : null; };
+  const hariIni = () => new Date().toLocaleDateString('sv');
+  const usia = t => { if (!/^\d{4}-\d\d-\d\d$/.test(t) || t > hariIni()) return ''; const h = hariIni(); return h.slice(0, 4) - t.slice(0, 4) - (h.slice(5) < t.slice(5)) + ' tahun'; };
+  /* Dipotong persegi dari tengah dan dikecilkan, supaya ringan dan data lokasi di foto ikut terbuang. */
+  async function kecilkan(b) {
+    const g = await createImageBitmap(b, { imageOrientation: 'from-image' }), s = Math.min(g.width, g.height), n = Math.min(512, s), c = document.createElement('canvas'); c.width = c.height = n;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.drawImage(g, (g.width - s) / 2, (g.height - s) / 2, s, s, 0, 0, n, n); g.close();
+    return new Promise((r, j) => c.toBlob(h => h ? r(h) : j(), 'image/jpeg', .86));
+  }
+  function pasangProfil() {
+    const e = t => el('wb-re').textContent = t, ganti = (i, u) => { i.classList.toggle('foto', !!u); i.style.setProperty('--fp', u ? `url(${u})` : ''); };
+    /* foto: alamat foto tersimpan; pilih: undefined tidak berubah, null dihapus, Blob diganti. */
+    let foto = '', pilih, sementara = '', siapIsi = false;
+    const gambar = () => { if (sementara) URL.revokeObjectURL(sementara); sementara = pilih ? URL.createObjectURL(pilih) : ''; const u = pilih === undefined ? foto : sementara; ganti(el('wb-rx'), u); el('wb-rh').hidden = !u; el('wb-ru').textContent = u ? 'Ganti foto' : 'Pilih foto'; };
+    const kepala = d => {
+      namai(d.nama || saya.email); labelAkun(minta.length); ganti(el('wb-ak'), foto);
+      if (d.nama) { const k = document.createElement('small'); k.textContent = saya.email; el('wb-ne').append(k); }
+    };
+    const muatFoto = async d => { const lama = foto; foto = ''; if (d.foto) try { foto = URL.createObjectURL(await api('GET', 'profil/foto')); } catch { } if (lama) URL.revokeObjectURL(lama); };
+    const isi = d => {
+      el('wb-rn').value = d.nama; el('wb-rk').value = d.jk; el('wb-rt').value = d.tl; el('wb-rt').max = hariIni(); el('wb-ra').textContent = usia(d.tl) || '-'; el('wb-rw').value = d.wa ? '+' + d.wa : ''; el('wb-rp').value = d.pengalaman; el('wb-rs').value = d.sertifikasi;
+      for (const c of el('wb-rc').querySelectorAll('input')) c.checked = d.spesialisasi.includes(c.value);
+      el('wb-rl').value = d.spesialisasi.filter(s => !SPESIAL.includes(s)).join(', '); pilih = undefined; gambar();
+    };
+    const kunci = b => { siapIsi = !b; el('wb-ro').disabled = b; };
+    api('GET', 'profil').then(async d => { await muatFoto(d); kepala(d); }).catch(() => { });
+    el('wb-br').addEventListener('click', async () => {
+      e(''); el('wb-rf').reset(); el('wb-ra').textContent = '-'; pilih = undefined; gambar(); kunci(true); el('wb-profil').showModal(); el('wb-rf').scrollTop = 0;
+      try { const d = await api('GET', 'profil'); if (d.foto && !foto) await muatFoto(d); isi(d); kunci(false); } catch { e('Profil gagal dimuat. Tutup, lalu coba lagi.'); }
+    });
+    el('wb-rq').addEventListener('click', () => el('wb-profil').close());
+    el('wb-rt').addEventListener('input', () => el('wb-ra').textContent = usia(el('wb-rt').value) || '-');
+    el('wb-ru').addEventListener('click', () => el('wb-ri').click());
+    el('wb-rh').addEventListener('click', () => { pilih = null; gambar(); el('wb-ru').focus(); });
+    el('wb-ri').addEventListener('change', async () => { const b = el('wb-ri').files[0]; el('wb-ri').value = ''; if (!b) return; try { pilih = await kecilkan(b); e(''); gambar(); } catch { e('Foto tidak bisa dibaca. Pilih foto JPG atau PNG.'); } });
+    el('wb-rf').addEventListener('submit', async ev => {
+      ev.preventDefault(); if (!siapIsi) return;
+      const salah = (i, t) => { e(t); el(i).focus(); }, nama = el('wb-rn').value.trim(), tl = el('wb-rt').value, w = el('wb-rw').value.trim(), wa = w && nomorWa(w), lain = el('wb-rl').value.split(',').map(s => s.trim()).filter(Boolean);
+      if (nama.length < 2) return salah('wb-rn', 'Isi nama lengkap.');
+      if (w && !wa) return salah('wb-rw', 'Nomor WhatsApp belum benar. Contoh: 081234567890.');
+      if (el('wb-rt').validity.badInput || (tl && (tl < '1900-01-01' || tl > hariIni()))) return salah('wb-rt', 'Tanggal lahir belum benar.');
+      if (lain.length > 6 || lain.some(s => s.length > 40)) return salah('wb-rl', 'Isian Lainnya paling banyak 6, masing-masing 40 huruf.');
+      e(''); kunci(true); el('wb-ro').textContent = 'Menyimpan…';
+      try {
+        let d = await api('PUT', 'profil', { nama, jk: el('wb-rk').value, tl, wa, pengalaman: el('wb-rp').value, sertifikasi: el('wb-rs').value, spesialisasi: [...[...el('wb-rc').querySelectorAll(':checked')].map(c => c.value), ...lain] });
+        if (pilih !== undefined) { d = pilih ? await api('POST', 'profil/foto', pilih) : await api('DELETE', 'profil/foto'); await muatFoto(d); pilih = undefined; }
+        kepala(d); el('wb-profil').close();
+      } catch (x) { e(x.kode === 'tidak_valid' ? 'Ada isian yang belum benar. Periksa lagi.' : 'Profil belum tersimpan semua. Periksa internet, lalu coba lagi.'); }
+      kunci(false); el('wb-ro').textContent = 'Simpan';
+    });
+  }
   /* ---------- permintaan akun dari halaman Daftar ----------
      Server hanya memberi permintaan Staff kepada admin; permintaan Member terlihat semua staf. */
   let minta = [], nMinta = 0, capMinta = '';
@@ -236,12 +298,13 @@
     el('wb-mc').addEventListener('click', () => el('wb-minta').close()); el('wb-mf').addEventListener('submit', ev => ev.preventDefault());
   }
   function panel(admin) {
-    el('wb-masuk').insertAdjacentHTML('afterend', `${htmlAkun(`<button type="button" id="wb-bm">Permintaan akun</button>${admin ? '<button type="button" id="wb-bs">Kelola staf</button>' : ''}<button type="button" id="wb-bp">Ganti kata sandi</button><button type="button" id="wb-bk">Keluar</button>`)}
+    el('wb-masuk').insertAdjacentHTML('afterend', `${htmlAkun(`<button type="button" id="wb-br">Profil</button><button type="button" id="wb-bm">Permintaan akun</button>${admin ? '<button type="button" id="wb-bs">Kelola staf</button>' : ''}<button type="button" id="wb-bp">Ganti kata sandi</button><button type="button" id="wb-bk">Keluar</button>`)}
 ${htmlSandi}
+${htmlProfil}
 <dialog id="wb-minta" class="wb-d" aria-labelledby="wb-mt"><form id="wb-mf" novalidate><h2 id="wb-mt" style="flex:1 1 100%;margin:0">Permintaan akun</h2><p class="soft">Orang yang mendaftar lewat menu Daftar. Setujui hanya bila Anda mengenalnya dan emailnya benar milik orang itu.</p><ul id="wb-mi"></ul><p id="wb-mr" role="status"></p><button type="button" class="o" id="wb-mc">Tutup</button></form></dialog>
 <dialog id="wb-staf" class="wb-d" aria-labelledby="wb-sj"><form id="wb-sf" novalidate><h2 id="wb-sj" style="flex:1 1 100%;margin:0">Kelola staf</h2><p class="soft">Semua staf bisa melihat dan mengubah data member. Minta orangnya mendaftar lewat menu Daftar, lalu setujui di Permintaan akun atau tambahkan emailnya di sini.</p><ul id="wb-sl"></ul><label style="flex:1 1 100%">Email staf<input class="isian" id="wb-se" type="email" autocomplete="off"></label><span class="salah" id="wb-sr" role="alert"></span><button class="go">Tambahkan</button><button type="button" class="o" id="wb-sb">Tutup</button></form></dialog>`);
     pasangAkun(); namai(saya.email); el('wb-bk').addEventListener('click', keluar);
-    pasangSandi(); pasangMinta(); muatMinta();
+    pasangSandi(); pasangProfil(); pasangMinta(); muatMinta();
     if (!admin) return;
     const isi = async () => {
       let data; try { data = await api('GET', 'staf'); } catch { el('wb-sr').textContent = 'Daftar staf gagal dimuat.'; return; }
@@ -259,32 +322,39 @@ ${htmlSandi}
       e({ tidak_ada: 'Akun dengan email ini belum ada. Minta orangnya mendaftar dulu lewat menu Daftar.', sudah: 'Email ini sudah terdaftar.' }[r] || ''); if (r === 'ok') el('wb-se').value = ''; isi();
     });
   }
-  /* ---------- mode member: ?member, hanya lihat ----------
-     Kode pribadi datang dari tautan (#k=...). Data dibaca lewat satu alamat di server; tidak ada jalur untuk menulis. */
+  /* ---------- mode member: ?member ----------
+     Kode pribadi datang dari tautan (#k=...). Data dibaca lewat satu alamat di server.
+     Member yang login bisa mengubah data dirinya, nutrisi, catatan harian, dan ukuran; lewat tautan hanya melihat. */
   function modeMember() {
     window.GYM_LIHAT = true; root.classList.add('lihat', 'terkunci');
     const K = 'gym1tautan', t = location.hash.match(/^#k=([0-9a-f]{32})$/)?.[1];
     if (t) localStorage.setItem(K, t);
-    if (!/^#(progres|nutrisi|program-member)$/.test(location.hash)) history.replaceState(null, '', '#progres');
-    const boleh = '[data-it],[data-ib],[data-av],[data-ap],[data-kv],[data-kp],#kv-c,#kv-t,[data-pm],[data-w],[data-qm],[data-qn],[data-jv],[data-jc],#p-lagi,#av-c,#av-t,#jv-c,#jv-t,#balik', diam = '[data-pe]:not([data-pe=""]),[data-ih],[data-qc],[data-qr],[data-ut]';
+    if (!/^#(progres|kehadiran|nutrisi|program-member)$/.test(location.hash)) history.replaceState(null, '', '#progres');
+    const boleh = '[data-it],[data-ib],[data-av],[data-ap],[data-kv],[data-kp],#kv-c,#kv-t,[data-pm],[data-w],[data-qm],[data-qn],[data-jv],[data-jc],#p-lagi,[data-hb],#av-c,#av-t,#jv-c,#jv-t,#balik', diam = '[data-pe]:not([data-pe=""]),[data-qc],[data-qr]', diamBaca = '[data-ih],[data-ut]';
+    /* Tambahan untuk member yang login. Pemegang tautan pribadi tetap hanya melihat. */
+    const bolehIsi = '[data-me],[data-ih],[data-ut],#i-ok,#i-sama,#i-hapus,#n-auto,#n-dmp,#n-f .go,#uk-atur,#uk-g .go,#uk-ghapus,#uk-ok,#uk-hapus,#p-ukb,#mb-f .go,#mb-batal,#urung';
     const g = document.createElement('style');
-    g.textContent = `.lihat main button:not(${boleh},${diam}),.lihat #sesi,.lihat #v-nutrisi .sub,.lihat #n-isi>div:first-child,.lihat #n-status,.lihat #p-pil,.lihat #p-tanpa,.lihat #p-kosong a,.lihat #p-lat>div:last-child>p,.lihat #i-f,.lihat #n-dm,.lihat #uk-isi details:has(#uk-f),.lihat #uk-isi details:has(#ft-isi),.lihat #as-f,.lihat #as-r em,.lihat #ak-f,.lihat #ak-r em,.lihat #q-cd.soft,.lihat #q-pil,.lihat #q-f,.lihat #q-ling,.lihat #q-cat,.lihat #p-log u,.lihat #q-log u{display:none!important}
-.lihat main :is(${diam}){pointer-events:none;text-decoration:none!important;color:inherit!important}.lihat #q-tab td [data-qc]{color:#fff!important}.lihat #n-isi{grid-template-columns:minmax(0,1fr)}.lihat #n-f :disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;background:#0d1726;border-color:var(--line)}`;
+    g.textContent = `.lihat:not(.isi) main button:not(${boleh},${diam},${diamBaca}),.lihat.isi main button:not(${boleh},${diam},${bolehIsi}),.lihat #mb :is(label:has(#mb-co),label:has(#mb-pk),#mb-pj,#mb-nu,#mb-pg,#mb-tm,#mb-x,#mb-hp),.lihat #sesi,.lihat #v-nutrisi .sub,.lihat #n-isi>div:first-child,.lihat #n-status,.lihat #p-pil,.lihat #p-tanpa,.lihat #p-kosong a,.lihat #p-lat>div:last-child>p,.lihat:not(.isi) :is(#i-f,#n-dm,#uk-isi details:has(#uk-f)),.lihat #uk-isi details:has(#ft-isi),.lihat #as-f,.lihat #as-r em,.lihat #ak-f,.lihat #ak-r em,.lihat #q-cd.soft,.lihat #q-pil,.lihat #q-f,.lihat #q-ling,.lihat #q-cat,.lihat #p-log u,.lihat #q-log u{display:none!important}
+.lihat main :is(${diam}),.lihat:not(.isi) main :is(${diamBaca}){pointer-events:none;text-decoration:none!important;color:inherit!important}.lihat #q-tab td [data-qc]{color:#fff!important}.lihat #n-isi{grid-template-columns:minmax(0,1fr)}.lihat #n-f :disabled{opacity:1;color:inherit;-webkit-text-fill-color:currentColor;background:#0d1726;border-color:var(--line)}`;
     document.head.append(g);
     /* Pengaman kedua: ketukan dan kiriman selain yang diizinkan dihentikan sebelum sampai ke aplikasi. */
     const tolak = ev => { ev.preventDefault(); ev.stopImmediatePropagation(); };
-    document.addEventListener('click', ev => { const b = ev.target.closest?.('button'); if (b && !b.closest('#wb-akun,#wb-masuk,#wb-sandi') && !b.matches(boleh)) tolak(ev); }, true);
-    document.addEventListener('submit', ev => { if (ev.target.id !== 'wb-pf') tolak(ev); }, true);
+    document.addEventListener('click', ev => { const b = ev.target.closest?.('button'); if (b && !b.closest('#wb-akun,#wb-masuk,#wb-sandi') && !b.matches(boleh) && !(window.GYM_ISI && b.matches(bolehIsi))) tolak(ev); }, true);
+    document.addEventListener('submit', ev => { if (ev.target.id !== 'wb-pf' && !(window.GYM_ISI && ['i-f', 'n-f', 'uk-f', 'uk-g', 'mb-f'].includes(ev.target.id))) tolak(ev); }, true);
 
     let isi = {}, id = null, buka; const siap = new Promise(r => buka = r), D = new Set(), salin = x => JSON.parse(JSON.stringify(x)), no = async () => { throw { code: 'invalid_argument' }; };
     const foto = p => ({ metadata: { fromCache: false }, docs: Object.keys(isi).filter(k => k.slice(0, k.lastIndexOf('/')) === p).sort().map(k => ({ id: k.slice(p.length + 1), data: () => salin(isi[k]) })) });
-    const db = { collection: p => ({ get: async () => foto(p), onSnapshot: f => { const l = { p, f }; D.add(l); setTimeout(() => D.has(l) && f(foto(p))); return () => D.delete(l); } }), doc: p => ({ get: async () => ({ exists: p in isi, data: () => isi[p] && salin(isi[p]) }), set: no, update: no, delete: no, acquire: no }) };
+    const db = { collection: p => ({ get: async () => foto(p), onSnapshot: f => { const l = { p, f }; D.add(l); setTimeout(() => D.has(l) && f(foto(p))); return () => D.delete(l); } }), doc: p => ({ get: async () => ({ exists: p in isi, data: () => isi[p] && salin(isi[p]) }), set: v => simpanSaya(p, v), update: v => simpanSaya(p, v), delete: no, acquire: async () => ({ acquired: true }) }) };
     window.claude = { use: async n => { await siap; return { db, user: { id: async () => 'member', can: async () => true } }[n] || null; } };
+    /* Hanya untuk member yang login. Server menyaring alamat dan isiannya, lalu data dibaca ulang. */
+    const simpanSaya = async (alamat, v) => { if (!window.GYM_ISI) return no(); await api('POST', 'lihat/simpan', { alamat, isi: v }); muat(); };
+    let nMuat = 0;
     const ket = (j, k, ulang) => { el('wb-mj').textContent = j; el('wb-mk').textContent = k; el('wb-mu').hidden = !ulang; el('wb-ml').hidden = !!ulang; };
     const keMasuk = async () => { localStorage.removeItem(K); keluarSaya = true; if (akunku) try { await api('POST', 'keluar'); } catch { } location.replace(location.pathname + '#masuk'); };
     let akunku = false;
+    const namaiSaya = () => namai((isi['gym/data/member/' + id]?.n || 'Member') + (window.GYM_ISI ? '' : ', hanya lihat'));
     async function muat() {
-      const k = localStorage.getItem(K);
+      const k = localStorage.getItem(K), nomorku = ++nMuat;
       let r;
       if (!k) try {
         if (!akunku) { akunku = !!await siapaSaya(); if (!akunku) return ket('Belum masuk', 'Masuk dengan email dan password, atau buka lewat tautan pribadi dari staf gym.'); }
@@ -294,9 +364,10 @@ ${htmlSandi}
       } catch (e) { if (e.status === 401) location.reload(); else if (!id) ket('Tidak bisa memuat', 'Periksa internet, lalu coba lagi.', true); return; }
       else try { r = (await api('POST', 'lihat', { kode: k })).isi; }
       catch { if (!id) ket('Tidak bisa memuat', 'Periksa internet, lalu coba lagi.', true); return; }
+      if (nomorku !== nMuat) return;
       if (!r) { if (id) { location.reload(); return; } return ket('Tautan tidak berlaku', 'Tautan ini sudah diganti atau dicabut. Minta tautan baru ke staf gym.'); }
-      isi = r.dok; if (id) { for (const l of D) l.f(foto(l.p)); return; }
-      id = r.id; namai((isi['gym/data/member/' + id]?.n || 'Member') + ', hanya lihat'); root.classList.remove('terkunci'); buka();
+      isi = r.dok; if (id) { namaiSaya(); for (const l of D) l.f(foto(l.p)); return; }
+      id = r.id; window.GYM_ISI = !k; root.classList.toggle('isi', !k); namaiSaya(); root.classList.remove('terkunci'); buka();
     }
     dom.then(() => {
       document.body.insertAdjacentHTML('afterbegin', `<div id="wb-masuk"><form><h1 style="font-size:28px" id="wb-mj">Memuat…</h1><p id="wb-mk" role="status"></p><button type="button" class="go" id="wb-mu" hidden>Coba lagi</button><button type="button" class="go" id="wb-ml" hidden>Ke halaman Masuk</button></form></div>${htmlAkun('<button type="button" id="wb-bp" hidden>Ganti kata sandi</button><button type="button" id="wb-mx">Keluar</button>')}${htmlSandi}`);

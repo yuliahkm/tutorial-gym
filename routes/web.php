@@ -6,6 +6,7 @@ use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\FotoController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PendaftaranController;
+use App\Http\Controllers\ProfilController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'gym')->name('gym');
@@ -24,6 +25,7 @@ Route::prefix('api')->group(function () {
         Route::post('keluar', [AuthController::class, 'keluar']);
         Route::post('sandi', [AuthController::class, 'sandi'])->middleware('throttle:10,1');
         Route::get('lihat', [MemberController::class, 'saya']);
+        Route::post('lihat/simpan', [MemberController::class, 'simpan'])->middleware('throttle:120,1');
     });
 
     // Semua staf
@@ -37,6 +39,12 @@ Route::prefix('api')->group(function () {
         Route::post('foto', [FotoController::class, 'unggah']);
         Route::get('foto/{foto}', [FotoController::class, 'lihat']);
         Route::delete('foto/{foto}', [FotoController::class, 'hapus']);
+
+        Route::get('profil', [ProfilController::class, 'lihat']);
+        Route::put('profil', [ProfilController::class, 'simpan']);
+        Route::get('profil/foto', [ProfilController::class, 'foto']);
+        Route::post('profil/foto', [ProfilController::class, 'unggahFoto']);
+        Route::delete('profil/foto', [ProfilController::class, 'hapusFoto']);
 
         Route::get('pendaftaran', [PendaftaranController::class, 'index']);
         Route::post('pendaftaran/{id}/klaim', [PendaftaranController::class, 'klaim']);

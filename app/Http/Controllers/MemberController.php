@@ -7,12 +7,24 @@ use App\Models\TautanMember;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Halaman member: hanya lihat, hanya data miliknya sendiri. */
+/** Halaman member: hanya data miliknya sendiri. Mengubah hanya bisa lewat login, tidak lewat tautan. */
 class MemberController extends Controller
 {
     public function saya(Request $r): JsonResponse
     {
         return response()->json(['isi' => Gudang::milikMember($r->user()->akunMember?->member_id)]);
+    }
+
+    /** Alamat yang bukan miliknya ditolak sebelum isinya diperiksa. */
+    public function simpan(Request $r): JsonResponse
+    {
+        $id = $r->user()->akunMember?->member_id;
+        $alamat = $r->input('alamat');
+        abort_unless($id !== null && is_string($alamat) && Gudang::bolehDiisiMember($id, $alamat), 403);
+        $r->validate(['isi' => 'required|array']);
+        abort_unless(Gudang::simpanMilik($id, $alamat, $r->input('isi')), 403);
+
+        return response()->json('ok');
     }
 
     public function tautan(Request $r): JsonResponse

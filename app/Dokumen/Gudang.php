@@ -70,7 +70,37 @@ class Gudang
         return true;
     }
 
-    /** Semua data satu member untuk halaman member, hanya lihat. Null bila member tidak ada atau sudah keluar. */
+    /** Bagian yang boleh diubah member sendiri. Coach, paket, masa aktif, kehadiran, program, dan asesmen tetap milik staf. */
+    private const ISIAN_MEMBER = ['n', 'tl', 'u', 'ud', 'jk', 'wa', 'em', 'ta', 'ba', 'rk', 'rc'];
+
+    public static function bolehDiisiMember(string $id, string $alamat): bool
+    {
+        [$induk, $dok] = self::pecah($alamat);
+
+        return match ($induk) {
+            self::DASAR.'member', self::DASAR.'nutrisi' => $dok === $id,
+            self::DASAR."asupan-$id" => (bool) preg_match('/^\d{4}-\d\d$/D', $dok),
+            self::DASAR."ukuran-$id" => (bool) preg_match('/^(\d{4}|target)$/D', $dok),
+            default => false,
+        };
+    }
+
+    /** Hanya bagian yang dikirim yang berubah. False bila bukan miliknya atau sudah keluar. */
+    public static function simpanMilik(string $id, string $alamat, array $isi): bool
+    {
+        if (! self::bolehDiisiMember($id, $alamat)) {
+            return false;
+        }
+        if ($alamat === self::DASAR."member/$id") {
+            $isi = array_intersect_key($isi, array_flip(self::ISIAN_MEMBER));
+        }
+
+        // Baris member dikunci dulu, supaya perpanjangan yang sedang disimpan staf tidak tertimpa data lama.
+        return DB::transaction(fn () => Member::whereKey($id)->where('keluar', false)->lockForUpdate()->first() !== null
+            && self::simpan($alamat, $isi, false), 3);
+    }
+
+    /** Semua data satu member untuk halaman member. Null bila member tidak ada atau sudah keluar. */
     public static function milikMember(?string $id): ?array
     {
         if ($id === null || ! Member::whereKey($id)->where('keluar', false)->exists()) {

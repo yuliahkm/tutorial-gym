@@ -1,7 +1,7 @@
 <section id="v-progres" hidden>
  <div class="band blue"><h1>Progress Member</h1><p id="p-tutup" style="margin-top:16px;font-size:18px" hidden>Akun Anda belum diberi hak membuka data member. Minta pemilik aplikasi menaikkan akses Anda menjadi Contributor.</p>
   <div id="p-kosong" hidden><p id="p-kt" style="margin:16px 0 20px;font-size:18px"></p><a class="card" href="#kehadiran" style="display:inline-block;padding:12px 18px"><b>Buka daftar member</b></a></div>
-  <div id="p-atas" class="dash"><div id="p-kartu"><span>Member</span><label id="p-pil"><select id="p-mb" aria-label="Pilih member"></select></label><p id="p-nm"></p></div><div class="stat" id="p-stat"></div></div></div>
+  <div id="p-atas" class="dash"><div id="p-kartu"><span>Member</span><label id="p-pil"><select id="p-mb" aria-label="Pilih member"></select></label><p id="p-nm"></p><button type="button" class="o" id="p-edit" hidden>Edit data saya</button></div><div class="stat" id="p-stat"></div></div></div>
  <div id="p-isi">
  <div class="band" id="p-saring" style="padding-bottom:0"><p id="p-info"></p></div>
  <div class="band" id="p-belum" style="padding-bottom:0" hidden><p id="p-bt"></p><button class="go" data-pe="" style="margin-top:14px">Catat latihan</button></div>
