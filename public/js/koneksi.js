@@ -9,8 +9,10 @@
   let token = meta('csrf-token');
   /* Gagal: {code, status, kode}. 'invalid_argument' berarti ditolak server, 'jaringan' berarti boleh dicoba lagi. */
   async function api(cara, alamat, isi, ulang) {
+    /* Sebagian hosting hanya mengizinkan GET dan POST, jadi PUT dan DELETE dikirim sebagai POST bertanda _method. */
+    const lain = cara !== 'GET' && cara !== 'POST', tujuan = API + alamat + (lain ? (alamat.includes('?') ? '&' : '?') + '_method=' + cara : '');
     const berkas = isi instanceof Blob; let r;
-    try { r = await fetch(API + alamat, { method: cara, credentials: 'same-origin', headers: { accept: 'application/json', ...(cara !== 'GET' && { 'x-csrf-token': token }), ...(isi !== undefined && { 'content-type': berkas ? 'image/jpeg' : 'application/json' }) }, body: berkas ? isi : isi === undefined ? undefined : JSON.stringify(isi) }); }
+    try { r = await fetch(tujuan, { method: lain ? 'POST' : cara, credentials: 'same-origin', headers: { accept: 'application/json', ...(cara !== 'GET' && { 'x-csrf-token': token }), ...(isi !== undefined && { 'content-type': berkas ? 'image/jpeg' : 'application/json' }) }, body: berkas ? isi : isi === undefined ? undefined : JSON.stringify(isi) }); }
     catch { throw { code: 'jaringan', status: 0 }; }
     /* Token kedaluwarsa karena halaman lama terbuka: ambil yang baru, lalu ulangi sekali. */
     if (r.status === 419 && !ulang) { await siapaSaya(); return api(cara, alamat, isi, 1); }

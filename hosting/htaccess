@@ -1,0 +1,4 @@
+# Akar situs di InfinityFree selalu htdocs, jadi semua permintaan diarahkan ke folder public.
+Options -Indexes
+RewriteEngine On
+RewriteRule (.*) /public/$1 [L]
