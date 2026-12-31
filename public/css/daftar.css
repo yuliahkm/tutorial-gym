@@ -2,7 +2,7 @@
 :root{color-scheme:dark;--ink:#fff;--soft:#a5b1c2;--line:#263a57;--blue:#168bff;--red:#ff7a6d;--emas:#5cb0ff}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:#080f1c;color:var(--ink);font:17px/1.5 Satoshi,"Segoe UI",system-ui,sans-serif}
 header{position:relative;isolation:isolate;color:#fff;padding:clamp(28px,6vw,56px) 20px;background:radial-gradient(70% 720px at 100% 0,#168bff52,#168bff1c 48%,#168bff00),linear-gradient(160deg,#16294a,#111d30)}
-header::before{content:"";position:absolute;inset:0;z-index:-1;background:url(../img/latar.webp) 60% 45%/cover;filter:invert(1);mix-blend-mode:screen;opacity:.11}
+header::before{content:"";position:absolute;inset:0;z-index:-1;background:url(../img/latar-gym.jpg) 60% 45%/cover;filter:invert(1);mix-blend-mode:screen;opacity:.11}
 header>*,main{max-width:640px;margin-inline:auto}h1{font-size:clamp(32px,7vw,46px);line-height:1.1;letter-spacing:-.02em;margin-block:0}header p{margin:10px auto 0;color:var(--soft)}
 main{padding:28px 20px 56px}h2{font-size:23px;line-height:1.2;margin:0}p{margin:0}[hidden]{display:none!important}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px}form>*{grid-column:1/-1}form>.s{grid-column:span 1}form h2:not(:first-child){margin-top:14px}

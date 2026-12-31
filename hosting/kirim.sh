@@ -37,7 +37,9 @@ if grep -qE '(^|/)\.kiriman$' "$k/isi"; then
 get htdocs/.kiriman -o \"$k/lama\""
 else
   echo "Belum ada catatan di server. Menyamakan berkas yang ukurannya berbeda."
-  ftp <<< "mirror --reverse --ignore-time --no-perms --verbose --exclude-glob .env ./ htdocs/"
+  # Server menyimpan ulang setiap gambar, jadi ukurannya selalu beda. Gambar hanya dikirim bila belum ada.
+  ftp <<< "mirror --reverse --ignore-time --no-perms --verbose --exclude-glob .env --exclude ^public/img/ ./ htdocs/
+mirror --reverse --only-missing --no-perms --verbose public/img htdocs/public/img"
   cp "$k/baru" "$k/lama"
   ftp <<< "put -O htdocs \"$k/lama\" -o .kiriman"
 fi

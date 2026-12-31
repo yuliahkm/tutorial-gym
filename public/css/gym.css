@@ -8,7 +8,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Satoshi,"Segoe
 .blue{background-color:#111d30;background-image:var(--gr);color:#fff}
 /* siluet ruang gym di kepala halaman; dibalik lalu screen, jadi garis alat tampak samar di atas navy */
 #v-list,div.band.blue{position:relative;isolation:isolate}
-#v-list::before,div.band.blue::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(../img/latar.webp) 60% 45%/cover no-repeat;filter:invert(1);mix-blend-mode:screen;opacity:.11;-webkit-mask-image:linear-gradient(90deg,#0004,#000 55%);mask-image:linear-gradient(90deg,#0004,#000 55%)}
+#v-list::before,div.band.blue::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(../img/latar-gym.jpg) 60% 45%/cover no-repeat;filter:invert(1);mix-blend-mode:screen;opacity:.11;-webkit-mask-image:linear-gradient(90deg,#0004,#000 55%);mask-image:linear-gradient(90deg,#0004,#000 55%)}
 /* daftar gerakan panjang: latar hanya di bagian atas, memudar ke bawah */
 #v-list::before,div.band.stage::before{bottom:auto;height:min(100%,clamp(420px,42vw,760px));-webkit-mask-image:linear-gradient(#000 45%,#0000);mask-image:linear-gradient(#000 45%,#0000)}
 h1,h2,h3{font-family:var(--jd);font-weight:700;letter-spacing:-.015em;line-height:1.15;margin:0;text-wrap:balance}
